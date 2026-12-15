@@ -5,6 +5,7 @@ import {
   selectNextHost,
   isHostStale,
 } from "./vendor/parlor/core.ts";
+import { settle } from "./public/rules.js";
 import { deck } from "./deck.js";
 
 export class RuleError extends Error {}
@@ -31,12 +32,13 @@ function deal(s) {
   if (!s.unused.length) s.unused = deck.map((_, i) => i);
   const random = crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
   s.card = s.unused.splice(Math.floor(random * s.unused.length), 1)[0];
+  s.seconds = 8;
   s.phase = "predict";
   s.picks = {};
   s.result = null;
   s.ends = 0;
 }
-export function score(lineup, speaker, picks, heard, count) {
+export function score(lineup, speaker, picks, heard, count, seconds = 8) {
   check(
     Number.isInteger(count) &&
       count >= 0 &&
@@ -47,16 +49,7 @@ export function score(lineup, speaker, picks, heard, count) {
       new Set(heard).size === heard.length,
     "Check which answers you heard.",
   );
-  const delta = Object.fromEntries(lineup.map((id) => [id, 0]));
-  delta[speaker] = count;
-  for (const word of heard) {
-    const hits = lineup.filter((id) => picks[id] === word);
-    if (hits.length === 1) {
-      delta[hits[0]]++;
-      delta[speaker]--;
-    }
-  }
-  return { heard, count, delta };
+  return settle(lineup, speaker, picks, heard, count, seconds);
 }
 export function move(s, token, cmd, now) {
   check(now < s.expires, "This table has closed. Start a new one.");
@@ -91,6 +84,9 @@ export function move(s, token, cmd, now) {
   }
   check(actor, "Join this room again.");
   actor.lastSeenAt = now;
+  // Capability is negotiated once per deal around the table. A refresh or
+  // rolling deploy cannot change the terms of a game already in progress.
+  actor.canRush = cmd.version === 2;
   const me = actor.seatIndex;
   if (!s.members.some((m) => m.seatIndex === s.host && active(m, now))) {
     const eligible =
@@ -145,6 +141,7 @@ export function move(s, token, cmd, now) {
         policy,
       });
       check(lineup.ok, "Gather at least four connected players.");
+      s.allowRush = lineup.value.every((m) => m.canRush);
       s.lineup = lineup.value.map((m) => m.seatIndex);
       for (const m of s.members) m.score = 0;
       s.cycle++;
@@ -173,8 +170,10 @@ export function move(s, token, cmd, now) {
       break;
     case "speak":
       check(s.phase === "ready" && me === speaker);
+      check(!cmd.rush || s.allowRush, "This game uses the eight-second clock.");
+      s.seconds = cmd.rush ? 5 : 8;
       s.phase = "talk";
-      s.ends = now + 8000;
+      s.ends = now + s.seconds * 1000;
       break;
     case "skip":
       host();
@@ -185,7 +184,14 @@ export function move(s, token, cmd, now) {
     case "score":
       host();
       check(s.phase === "judge");
-      s.result = score(s.lineup, speaker, s.picks, cmd.heard, cmd.count);
+      s.result = score(
+        s.lineup,
+        speaker,
+        s.picks,
+        cmd.heard,
+        cmd.count,
+        s.seconds,
+      );
       for (const m of s.members) m.score += s.result.delta[m.seatIndex] ?? 0;
       s.phase = "reveal";
       break;
@@ -232,6 +238,8 @@ function view(s, me, now) {
     words: showMenu ? deck[s.card].words : undefined,
     pick: s.picks?.[me],
     ends: s.ends,
+    seconds: s.seconds ?? 8,
+    allowRush: !!s.allowRush,
     ...(s.phase === "reveal" ? { picks: s.picks, result: s.result } : {}),
   };
 }

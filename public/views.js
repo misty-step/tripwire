@@ -1,0 +1,289 @@
+import { bird, cover, roost } from "./print.js";
+import { awards } from "./rules.js";
+
+const paths = {
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .45-1 1-1 2M12 17v.1"/>',
+  sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12"/>',
+  silent: '<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/>',
+  system:
+    '<circle cx="12" cy="12" r="8.5"/><path fill="currentColor" d="M12 3.5a8.5 8.5 0 0 1 0 17Z"/>',
+  light:
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m-14 0 1.5-1.5m11-11L19 5"/>',
+  dark: '<path d="M20 14A9 9 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z"/>',
+  check: '<path d="M4 12l5 5L20 6"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/>',
+  group:
+    '<circle cx="9" cy="8" r="3.3"/><path d="M2 19q1-6 7-6t7 6M16 5a3 3 0 0 1 0 6m1 2q4 1 5 6"/>',
+  phone:
+    '<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M11 18.5h2"/>',
+  copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/>',
+  minus: '<path d="M5 12h14"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  crown: '<path d="M3 6l5 5 4-7 4 7 5-5-2 11H5zm3 14h12"/>',
+};
+export const icon = (name) =>
+  `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${paths[name]}</svg>`;
+export const esc = (v) =>
+  String(v)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+export const btn = (act, label, cls = "primary", attrs = "") =>
+  `<button type="button" class="${cls}" data-act="${act}" ${attrs}>${label}</button>`;
+const ink = (n, word = "point") => `${n} ${word}${n === 1 ? "" : "s"}`;
+const avatar = (p) =>
+  `<svg viewBox="-46 -57 87 88" aria-hidden="true" class="avatar">${bird({ face: p.id % 2 ? -1 : 1, tilt: ((p.id % 4) - 1) * 12 })}</svg>`;
+
+export const home = () => `<div class="cover">
+  <div class="pitch">
+    <div class="facts"><span>${icon("group")}4–8 players</span><span>${icon("phone")}One phone each</span></div>
+    <h1>Tripwire</h1>
+    <p>Say three things in <em>eight seconds.</em><br>Your friends have already guessed<br class="wide"> what you’ll say.</p>
+    <div class="actions">${btn("createForm", "Create room")}${btn("joinForm", "Join room", "outline")}</div>
+    <a class="practice bare" href="/?practice">${icon("play")}Try a practice round</a>
+  </div>
+  ${cover()}
+  </div>`;
+
+export const entry = (join, code) => `<form id="entry" class="stage">
+  <div class="eyebrow">${join ? "Join a room" : "Create a room"}</div>
+  <h1>${join ? "Take a seat" : "Who’s hosting?"}</h1>
+  ${join ? `<label>Room code<input required name="code" minlength="4" maxlength="4" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="ABCD" value="${esc(code.slice(0, 4))}"></label>` : "<p>Invite 3–7 friends once you have a code.</p>"}
+  <label>Your name<input required name="nickname" maxlength="24" autocomplete="nickname" placeholder="Name or nickname"></label>
+  <button class="primary">${join ? "Join room" : "Create room"}</button>${btn("home", "Back", "bare")}
+</form>`;
+
+export const rules = `<h2 id="dialog-title">How to play</h2>
+  <p>Gather 4–8 people with a phone each. Everyone speaks once. Most points wins. Ties share the win.</p>
+  <ol class="rules">
+    <li><b>Predict in secret</b><p>Everyone except the speaker sees the topic. Choose one of eight words, then lock it in. Keep it quiet.</p></li>
+    <li><b>Say three things</b><p>Start the clock to see your topic. Say three different answers in eight seconds. Any answer that fits counts. For a challenge, take five seconds and get a bonus point if you name all three.</p></li>
+    <li><b>Steal a point</b><p>The host marks what the table heard. Each answer is worth one point to the speaker unless exactly one friend predicted it. That friend steals it. Matching picks cancel each other out.</p></li>
+  </ol>
+  <p class="example">If you say “ice” and only Kit picked it, Kit scores. If both Kit and Pip picked it, you score.</p>
+  ${btn("dismiss", "Got it")}<a class="credit" href="https://parlor.mistystep.io">Powered by Parlor</a>`;
+
+function lobby({ code, people, host, me }, name) {
+  const alive = people.filter((p) => p.here).length;
+  return `<div class="invite"><div><div class="eyebrow">Room code</div>
+    <h1>${code}</h1>${btn("invite", icon("copy") + "Copy link", "outline")}</div>
+    <div id="qr" role="img" aria-label="Scan to join this room"></div></div>
+    <p>Scan the code or open <strong>${esc(location.host)}</strong> and join with <strong>${code}</strong>.</p>
+    <div class="roster"><div class="line"><b>At the table</b><span>${alive} of 8 here</span></div>
+    ${people
+      .map(
+        (
+          p,
+        ) => `<div class="line">${avatar(p)}<span class="grow">${name(p.id)}${p.id === me ? " (you)" : ""}</span>
+    ${p.id === host ? "<small>Host</small>" : ""}${p.here ? "" : "<small>Away</small>"}
+    ${host === me && p.id !== me ? btn("remove", icon("close"), "bare", `data-id="${p.id}" aria-label="Remove ${esc(p.name)}"`) : ""}</div>`,
+      )
+      .join("")}</div>
+    ${host === me ? btn("start", alive >= 4 ? "Start game" : `Waiting for ${alive < 3 ? 4 - alive + " more players" : "1 more player"}`, "primary", alive < 4 ? "disabled" : "") : `<p>${name(host)} will start the game.</p>`}
+    ${btn("leave", "Leave room", "bare")}`;
+}
+
+function board(s, leaders, name) {
+  return `<div class="scores"><div class="line"><b>Standings</b>${s.phase === "reveal" ? "<small>Turn</small>" : ""}<small>Total</small></div>
+    ${leaders
+      .map(
+        (
+          p,
+        ) => `<div class="line">${avatar(p)}<span class="grow">${name(p.id)}${!s.practice && s.me === p.id ? " (you)" : ""}</span>
+    ${s.phase === "reveal" ? `<span class="delta">+${s.result.delta[p.id]}</span>` : ""}<b class="total">${p.score}</b></div>`,
+      )
+      .join("")}</div>`;
+}
+
+function grid(words, act, draft) {
+  return `<div class="grid">${words
+    .map((word, i) =>
+      btn(
+        act,
+        `<span>${esc(word)}</span>${icon("check")}`,
+        "word",
+        `data-id="${i}" aria-pressed="${act === "select" ? draft.pick === i : draft.heard.has(i)}"`,
+      ),
+    )
+    .join("")}</div>`;
+}
+
+function judge(s, draft) {
+  const count = draft.heard.size + draft.other;
+  return `<h1>What counted?</h1><p class="topic">${esc(s.prompt)}</p>
+    <p>Tap the words you heard. Add any others below.</p>
+    ${grid(s.words, "heard", draft)}
+    <div class="counter"><label for="extra">Off-list answers</label>${btn("less", icon("minus"), "outline", 'aria-label="Remove off-list answer"')}
+      <output id="extra">${draft.other}</output>${btn("more", icon("plus"), "outline", 'aria-label="Add off-list answer"')}</div>
+    <p id="tally" aria-live="polite">${count} of 3 answers</p>
+    ${btn("score", "Reveal predictions")}
+    <p class="note">Plurals count. Settle close calls together.</p>`;
+}
+
+function dial(s) {
+  return `<div id="dial" role="timer">
+    <svg viewBox="-110 -110 220 220" aria-hidden="true">
+      <circle r="87" fill="var(--sun)"/>
+      <circle r="96" fill="none" stroke="var(--line)" stroke-width="4"/>
+      <circle id="sweep" r="96" fill="none" stroke="currentColor" stroke-width="4" pathLength="1" stroke-dasharray="1" transform="rotate(-90)"/>
+      ${Array.from({ length: s.seconds * 5 }, (_, i) => `<path transform="rotate(${(i * 72) / s.seconds})" d="M0 -102v-${i % 5 ? 3 : 8}" stroke="currentColor" stroke-width="1.4"/>`).join("")}
+    </svg><span id="clock">${s.seconds}</span>
+  </div>`;
+}
+
+function result(s, speaker, name) {
+  if (s.result.skipped) return "<h1>Turn skipped</h1><p>No points awarded.</p>";
+  const self = s.me === speaker;
+  const { count, delta, bonus = 0 } = s.result;
+  const kept = delta[speaker] - bonus;
+  const verb = self ? "You keep" : name(speaker) + " keeps";
+  const who = self ? "You" : name(speaker);
+  return `<h1>${verb} <em>${kept} of ${count}</em></h1>
+    <p>${esc(s.prompt)}${bonus ? " · +1 for speed" : ""}</p>
+    <div class="awards">${awards(s)
+      .map(({ word, ids, kind, points }, i) => {
+        const label =
+          kind === "other"
+            ? ink(points, "off-list answer")
+            : kind === "bonus"
+              ? "Five-second bonus"
+              : esc(s.words[word]);
+        const reason =
+          kind === "bonus"
+            ? "All three in time"
+            : kind === "other"
+              ? "Outside the list"
+              : kind === "safe"
+                ? "No one picked it"
+                : kind === "split"
+                  ? "Picks cancel"
+                  : kind === "miss"
+                    ? "Not said"
+                    : "Stolen";
+        return `<div class="line award ${kind}" style="--n:${i}"><div class="grow"><b>${label}</b>${ids?.length ? `<span>${ids.map(name).join(" & ")}</span>` : ""}</div>
+        <div>${points ? `<b>${kind === "steal" ? name(ids[0]) : who} +${points}</b>` : ""}<span>${reason}</span></div></div>`;
+      })
+      .join("")}</div>`;
+}
+
+export function table(s, draft) {
+  const {
+    phase,
+    me,
+    host,
+    turn,
+    lineup,
+    people,
+    pick,
+    words,
+    prompt,
+    practice,
+  } = s;
+  const name = (id) =>
+    `<bdi>${esc(people.find((p) => p.id === id)?.name)}</bdi>`;
+  const boss = me === host,
+    speaker = lineup[turn],
+    mine = speaker === me;
+  const players = lineup.map((id) => people.find((p) => p.id === id));
+  const leaders = [...players].sort((a, b) => b.score - a.score);
+  const listeners = players.filter((p) => p.id !== speaker);
+  const locked = listeners.filter((p) => p.locked).length;
+  const done = phase === "final";
+  const last = turn === (practice ? 1 : lineup.length - 1);
+  const wait = (text) => `<p class="wait">${text}</p>`;
+  const turnLabel = `Turn ${turn + 1} of ${practice ? 2 : lineup.length}`;
+  const past = ["judge", "reveal"].includes(phase);
+  const role = mine
+    ? past
+      ? "You spoke"
+      : "You speak"
+    : name(speaker) + (past ? " spoke" : " speaks");
+  const status = `<div class="eyebrow">${turnLabel} <i></i> <span>${role}</span></div>`;
+  const seats = `<p class="seals" aria-live="polite">${icon("lock")} <span><span id="sealed-count">${locked}</span> of ${listeners.length} locked in</span></p>`;
+  const secret =
+    !words || pick === undefined
+      ? ""
+      : `<details class="secret"><summary>Check my pick</summary><strong>${esc(words[pick])}</strong></details>`;
+  const speed =
+    s.seconds === 5 ? "Five seconds · +1 for all three" : "Eight seconds";
+  const controls =
+    !practice && boss && !["final", "lobby", "talk"].includes(phase)
+      ? btn("controls", "Host controls", "bare host")
+      : "";
+  const stage = (content) =>
+    `<section class="stage ${phase}">${practice ? `<div class="practice-tag">Practice · Simulated friends</div>` : ""}${content}${controls}</section>`;
+  const title = `<h1>${esc(prompt)}</h1>`;
+
+  if (phase === "lobby") return stage(lobby(s, name));
+  if (done) {
+    const winners = leaders.filter((p) => p.score === leaders[0].score);
+    const tie = winners.length > 1;
+    const allTied = winners.length === players.length;
+    const headline = practice
+      ? "Practice complete"
+      : (allTied ? "Everyone" : winners.map((p) => name(p.id)).join(" & ")) +
+        (tie
+          ? allTied
+            ? " <em>ties!</em>"
+            : " <em>tie!</em>"
+          : " <em>wins!</em>");
+    const canPlay = people.filter((p) => p.here).length >= 4;
+    return stage(`${roost(winners.map((p) => ({ ...p, locked: true })))}<div class="eyebrow">${practice ? "Both sides played" : "Final scores"}</div>
+      <h1>${headline}</h1>${board(s, leaders, name)}
+      ${
+        practice
+          ? btn("createForm", "Create a real room") +
+            btn("start", "Practice again", "outline")
+          : boss
+            ? btn("start", "Play again", "primary", canPlay ? "" : "disabled") +
+              (!canPlay ? "<p>Four connected players needed.</p>" : "") +
+              btn("reset", "Return to lobby", "outline")
+            : wait(`${name(host)} can deal again or reopen the lobby.`)
+      }`);
+  }
+  if (!lineup.includes(me))
+    return stage(
+      `<h1>You’re watching</h1><p>${name(speaker)} is up. Join the next game from the lobby.</p>${board({ ...s, phase: "watch" }, leaders, name)}`,
+    );
+  if (phase === "predict") {
+    if (mine)
+      return stage(`${status}${roost(listeners)}<h1>You’re <em>${turn === 0 ? "up first." : "up next."}</em></h1>
+      <p>${practice ? "Three simulated friends are" : "Your friends are"} predicting your answers. You’ll see the topic when you start the clock.</p>${seats}`);
+    if (pick !== undefined)
+      return stage(`${status}${roost(listeners)}<h1>Pick <em>sealed.</em></h1>
+      <p>Your screen is safe to show. Wait for ${name(speaker)} to start.</p>${seats}${secret}`);
+    return stage(`${status}${title}
+      <p>What will ${name(speaker)} say? Pick one in secret.</p>
+      ${grid(words, "select", draft)}
+      ${btn("pick", icon("lock") + "Lock in pick", "primary", draft.pick === undefined ? "disabled" : "")}
+      <p class="note">Predict it alone to steal a point. Matching picks cancel.</p>${seats}`);
+  }
+  if (phase === "ready")
+    return stage(`${status}${roost(listeners)}
+    ${
+      mine
+        ? `<h1>Say <em>three</em> things</h1><p>Start to see your topic. Say three different answers out loud. Surprise your friends to keep your points.</p>
+      ${btn("speak", "Start · 8 seconds")}
+      ${s.allowRush ? btn("rush", "Risk it · 5 seconds", "outline") + '<p class="note">In 5 seconds, get all three for a bonus point.</p>' : ""}`
+        : `<h1>Listen <em>closely.</em></h1>${wait(`${name(speaker)} starts the clock. ${pick === undefined ? "Picks closed before you locked in." : "Your pick is sealed."}`)}${secret}`
+    }`);
+  if (phase === "talk")
+    return stage(`${status}${title}${dial(s)}
+    ${s.script ? '<p id="script" aria-live="polite"></p>' : `<p>${mine ? "Say three out loud!" : "Listen for three answers."}</p>`}
+    <p class="note">${speed}</p>`);
+  if (phase === "judge") {
+    if (boss && !s.script) return stage(`${status}${judge(s, draft)}`);
+    return stage(`${status}<h1>Time’s <em>up.</em></h1>
+      ${s.script ? `<p>Wren said ${s.script.join(", ")}.</p>` : `<h2>${esc(prompt)}</h2>`}
+      ${wait(s.script ? "Marking Wren’s answers…" : `${name(host)} is marking the answers. Help settle close calls.`)}`);
+  }
+  const next = last
+    ? "Final scores"
+    : `Next speaker · ${name(lineup[turn + 1])}`;
+  return stage(`${status}${result(s, speaker, name)}
+    ${boss ? btn("next", next) : wait(last ? `${name(host)} will show the final scores.` : `Up next, ${name(lineup[turn + 1])}. ${name(host)} passes the turn.`)}
+    ${board(s, leaders, name)}`);
+}

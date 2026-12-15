@@ -1,84 +1,182 @@
 import { createTheme, THEME_MODES } from "./manaburn/src/theme.mjs";
-const $ = (s) => document.querySelector(s),
-  main = $("#main");
+import { landscape, pluck } from "./print.js";
+import { btn, entry, esc, home, icon, rules, table } from "./views.js";
+import { rehearsal } from "./practice.js";
+import { muted, unlock, cue, toggle } from "./sound.js";
+
+const $ = (s) => document.querySelector(s);
+const main = $("#main"),
+  modal = $("dialog");
+const params = new URLSearchParams(location.search);
+const initialCode = params.get("room")?.trim().toUpperCase() || "";
+const stored = (code) => "tripwire." + code;
 const theme = createTheme();
-function reflect() {
-  const i = THEME_MODES.indexOf(theme.preference);
-  $("#theme").textContent = ["◐", "☼", "☾"][i];
-  $("#theme").title =
-    `Theme · ${theme.preference}. Switch to ${THEME_MODES[(i + 1) % 3]}`;
-  $("#theme").setAttribute("aria-label", $("#theme").title);
-}
-reflect();
-theme.subscribe(reflect);
-$("#theme").onclick = () =>
-  theme.set(THEME_MODES[(THEME_MODES.indexOf(theme.preference) + 1) % 3]);
-$("#help").onclick = () => $("dialog").showModal();
-const escape = (v) =>
-  String(v)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-const button = (label, act, cls = "primary", extra = "") =>
-  `<button type="button" class="${cls}" data-act="${act}" ${extra}>${label}</button>`;
-let dismiss;
+let key, state, practice, timer, messageTimer, frame, lastBeat, draft;
+let skew = 0,
+  signature = "",
+  pending = false,
+  syncing = Promise.resolve();
+
 function say(text) {
   $("#message").textContent = text;
-  clearTimeout(dismiss);
-  dismiss = setTimeout(() => ($("#message").textContent = ""), 4000);
+  clearTimeout(messageTimer);
+  if (text) messageTimer = setTimeout(() => say(""), 3700);
 }
-let state,
-  timer,
-  key,
-  signature = "",
-  offset = 0,
-  busy = false;
-const code =
-  new URLSearchParams(location.search).get("room")?.toUpperCase() || "";
-const stored = (c) => "tripwire." + c;
-function home() {
-  main.innerHTML = `<div class="intro"><div class="stack"><small>4–8 players &nbsp; / &nbsp; In the same room</small>
- <h1>Think fast.<br><em>Say three.</em></h1>
- <p>You have eight seconds. Your friends have already guessed what you’ll say. Surprise them to keep your points.</p>
- <div class="actions">${button("Create a room", "createForm")}${button("Join a room", "joinForm", "")}</div></div>
- <div class="poster" aria-hidden="true"><span class="pin">01 / 03</span>
- <svg viewBox="0 0 440 420"><circle cx="220" cy="210" r="150" fill="var(--a)"/>
- <g fill="none" stroke="var(--p)" stroke-width="1">${Array.from({ length: 60 }, (_, i) => `<path d="M220 69v${i % 5 ? 6 : 14}" transform="rotate(${i * 6} 220 210)"/>`).join("")}</g>
- <g stroke="var(--i)" stroke-width="3" fill="none" class="line">
- <path d="M-20 295 136 116 318 233 460 113M-20 310 118 192 312 283 460 127M-20 327 112 251 274 335 460 142"/></g>
- <text fill="var(--p)" x="220" y="295" text-anchor="middle" font-family="Instrument Serif" font-size="262">8</text>
- ${[
-   [136, 116],
-   [118, 192],
-   [112, 251],
-   [318, 233],
-   [312, 283],
-   [274, 335],
- ]
-   .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="var(--i)"/>`)
-   .join("")}</svg><span class="pin">08 SEC</span></div></div>`;
+function control(el, label, svg) {
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = icon(svg);
 }
-function entry(join) {
-  main.innerHTML = `<form class="stage stack"><small>${join ? "Join a room" : "New room"} / 4–8 players</small><h1>${join ? "Take a seat." : "Gather friends."}</h1>
- <label>Your name<input required name="nickname" maxlength="24" autocomplete="nickname" placeholder="First name or nickname"></label>
- ${join ? `<label>Room code<input required name="code" minlength="4" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" value="${escape(code.slice(0, 4))}"></label>` : ""}
- <button class="primary">${join ? "Join room" : "Create room"}</button>${button("Back", "home", "text")}</form>`;
-  const form = $("main form");
+function toolbar() {
+  const mode = theme.preference;
+  const next = THEME_MODES[(THEME_MODES.indexOf(mode) + 1) % 3];
+  control($("#theme"), `Theme · ${mode}. Switch to ${next}`, mode);
+  control(
+    $("#sound"),
+    muted ? "Turn sound on" : "Mute sound",
+    muted ? "silent" : "sound",
+  );
+}
+$("#help").insertAdjacentHTML("afterbegin", icon("help"));
+toolbar();
+const draw = () => landscape(theme.resolved === "dark");
+theme.subscribe(() => {
+  toolbar();
+  draw();
+});
+new ResizeObserver(draw).observe($("#hills"));
+$("#theme").onclick = () => {
+  theme.set(THEME_MODES[(THEME_MODES.indexOf(theme.preference) + 1) % 3]);
+  say(`Theme · ${theme.preference}`);
+  cue("select");
+};
+$("#sound").onclick = () => {
+  toggle();
+  toolbar();
+  say(muted ? "Sound off" : "Sound on");
+};
+document.addEventListener("pointerdown", (e) => {
+  if (!e.isPrimary || e.button !== 0) return;
+  unlock();
+  const b = e.target.closest("button:enabled, a, summary");
+  if (b && b.id !== "sound") cue("press");
+});
+document.addEventListener("keydown", (e) => {
+  unlock();
+  if (
+    !e.repeat &&
+    ["Enter", " "].includes(e.key) &&
+    e.target.closest("button:enabled, a, summary")
+  )
+    cue("press");
+});
+function dialog(content) {
+  modal.innerHTML =
+    btn("dismiss", icon("close"), "bare close", 'aria-label="Close"') + content;
+  modal.showModal();
+  modal.scrollTop = 0;
+}
+$("#help").onclick = () => dialog(rules);
+modal.onclick = (e) => {
+  if (e.target !== modal) return;
+  const b = modal.getBoundingClientRect();
+  if (
+    e.clientX < b.left ||
+    e.clientX > b.right ||
+    e.clientY < b.top ||
+    e.clientY > b.bottom
+  )
+    modal.close();
+};
+function hostControls() {
+  const { phase, people, lineup, turn } = state;
+  const waiting = people.filter(
+    (p) => lineup.includes(p.id) && p.id !== lineup[turn] && !p.locked,
+  );
+  const waitingOn = waiting
+    .map((p) => esc(p.name) + (p.here ? "" : " (away)"))
+    .join(", ");
+  dialog(`<h2 id="dialog-title">Host controls</h2>
+    ${phase === "predict" && waitingOn ? `<p>Waiting for ${waitingOn}</p>` : ""}
+    ${phase === "predict" && people.some((p) => p.locked) ? btn("close", "Close picks early", "outline") : ""}
+    ${["predict", "ready"].includes(phase) ? btn("skip", "Skip speaker", "outline") : ""}
+    ${btn("end", "End game", "outline")}${btn("dismiss", "Keep playing")}`);
+}
+function go(view, html) {
+  document.body.dataset.view = view;
+  main.classList.add("enter");
+  main.innerHTML = html;
+  main.focus({ preventScroll: true });
+  scrollTo(0, 0);
+}
+function showEntry(join, code = "") {
+  if (practice) {
+    practice.stop();
+    practice = state = undefined;
+    signature = "";
+    history.replaceState(null, "", "/");
+  }
+  $("#room").hidden = true;
+  go("entry", entry(join, code));
+  const form = $("#entry");
   form.onsubmit = (e) => {
     e.preventDefault();
     const data = new FormData(form);
     const c = String(data.get("code") || "")
       .trim()
       .toUpperCase();
-    key = (join && localStorage.getItem(stored(c))) || crypto.randomUUID();
-    send(join ? "join" : "create", { code: c, name: data.get("nickname") });
+    const name = String(data.get("nickname")).trim();
+    if (!name) return say("Enter a name to play.");
+    try {
+      key = (join && localStorage.getItem(stored(c))) || crypto.randomUUID();
+    } catch {
+      key = crypto.randomUUID();
+    }
+    act(join ? "join" : "create", { name, code: c });
   };
+  if (!initialCode)
+    form
+      .querySelector(join && !code ? "[name=code]" : "[name=nickname]")
+      .focus({ preventScroll: true });
+}
+
+function schedule() {
+  clearTimeout(timer);
+  if (!state || practice || pending) return;
+  const delay = { talk: 600, ready: 440, predict: 820 }[state.phase] ?? 1200;
+  const left = state.ends - Date.now() - skew;
+  timer = setTimeout(
+    sync,
+    state.phase === "talk" ? Math.max(80, Math.min(delay, left + 24)) : delay,
+  );
+}
+function sync() {
+  if (pending || practice) return;
+  syncing = send("sync").finally(schedule);
+}
+async function act(type, fields = {}) {
+  if (pending) return;
+  if (practice) return practice.act(type, fields);
+  const origin = [state?.phase, state?.turn, state?.cycle, state?.host].join();
+  pending = true;
+  clearTimeout(timer);
+  main.setAttribute("aria-busy", "true");
+  try {
+    await syncing;
+    if (
+      origin !== [state?.phase, state?.turn, state?.cycle, state?.host].join()
+    )
+      return;
+    await send(type, fields);
+  } finally {
+    pending = false;
+    main.removeAttribute("aria-busy");
+    schedule();
+  }
 }
 async function send(type, fields = {}) {
-  if (busy) return;
-  busy = true;
-  clearTimeout(timer);
+  const code = state?.code || initialCode;
+  let received;
   try {
     const start = Date.now();
     const res = await fetch("/api/table", {
@@ -87,215 +185,285 @@ async function send(type, fields = {}) {
       body: JSON.stringify({
         key,
         type,
-        code: state?.code || code,
+        code,
         phase: state?.phase,
         cycle: state?.cycle,
         turn: state?.turn,
+        version: 2,
         ...fields,
       }),
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(8500),
     });
     const { room, error } = await res.json();
     if (error) {
       if (type === "sync" && res.status === 409) {
-        localStorage.removeItem(stored(state?.code || code));
-        state = null;
+        cancelAnimationFrame(frame);
+        try {
+          localStorage.removeItem(stored(code));
+        } catch {}
+        state = undefined;
         signature = "";
-        $("#room").textContent = "";
-        entry(true);
+        modal.close();
+        showEntry(true, code);
       }
       say(error);
       return;
     }
     if (type === "leave") {
-      localStorage.removeItem(stored(state.code));
+      try {
+        localStorage.removeItem(stored(code));
+      } catch {}
       location.replace("/");
       return;
     }
-    if (!room) throw new Error();
+    if (!res.ok || !room) throw new Error("No table");
+    skew = room.now - (start + Date.now()) / 2;
     if (!state) {
-      localStorage.setItem(stored(room.code), key);
       history.replaceState(null, "", "/?room=" + room.code);
+      try {
+        localStorage.setItem(stored(room.code), key);
+      } catch {
+        say("Storage is unavailable. Keep this tab open to hold your seat.");
+      }
     }
-    offset = room.now - (start + Date.now()) / 2;
-    const salt = JSON.stringify({ ...room, now: 0 });
-    const changed = state?.phase !== room.phase || state?.turn !== room.turn;
-    state = room;
-    if (changed) say("");
-    if (salt !== signature) {
-      signature = salt;
-      render(changed);
-    }
+    received = room;
   } catch {
-    say(
-      state
-        ? "Connection interrupted. Retrying…"
-        : "Could not connect. Please try again.",
-    );
-  } finally {
-    busy = false;
-    if (state)
-      timer = setTimeout(
-        () => send("sync"),
-        state.phase === "ready" ? 320 : state.phase === "talk" ? 650 : 1300,
-      );
+    if (state) say("Connection interrupted. Reconnecting…");
+    else if (type === "sync") {
+      say("Reconnecting to your room…");
+      timer = setTimeout(sync, 2000);
+    } else say("Couldn’t reach the table. Try again.");
+  }
+  if (received) {
+    accept(received);
+    if (type === "pick") cue("lock");
   }
 }
-const who = (id) => escape(state.people.find((m) => m.id === id)?.name);
-function render(changed) {
-  const {
-    people,
-    host,
-    me,
-    code,
-    lineup,
-    phase,
-    turn,
-    prompt,
-    pick,
-    words,
-    picks,
-    result,
-  } = state;
-  $("#room").textContent = code;
-  const boss = host === me,
-    speaker = lineup[turn],
-    talking = speaker === me;
-  const waiting = (txt) =>
-    `<p>${txt || "Waiting for " + who(host) + " to continue."}</p>`;
-  const alive = people.filter((m) => m.here).length;
-  const count = people.filter((m) => m.locked).length;
-  const title = `<small>Turn ${turn + 1} of ${lineup.length} &nbsp; / &nbsp; ${talking ? "You speak" : who(speaker) + " speaks"}</small>`;
-  const roster = () =>
-    people
-      .map(
-        (m) =>
-          `<div class="row"><span>${escape(m.name)}${m.id === me ? " · You" : ""}${m.id === host ? " · Host" : ""}</span><span class="sub">${m.here ? "Here" : "Away"}</span>${boss && m.id !== me ? button("Remove", "remove", "text", 'data-id="' + m.id + '"') : ""}</div>`,
-      )
-      .join("");
-  const grid = (act) =>
-    `<div class="grid">${words.map((w, i) => button(w, act, "", `data-id="${i}" ${act === "heard" ? 'aria-pressed="false"' : ""}`)).join("")}</div>`;
-  const leaders = people
-    .filter((m) => lineup.includes(m.id))
-    .sort((a, b) => b.score - a.score);
-  const board = () =>
-    `<div class="people">${leaders.map((m) => `<div class="row"><span>${escape(m.name)}${m.id === me ? " · You" : ""}</span>${result?.delta[m.id] ? `<small>+${result.delta[m.id]}</small>` : ""}<b>${m.score} ${m.score === 1 ? "pt" : "pts"}</b></div>`).join("")}</div>`;
-  let content = "";
-  if (phase === "lobby") {
-    content = `<small>Share this room code</small><div class="row"><h1 class="code">${code}</h1>${button("Copy link", "invite", "")}</div>
-   <p>${alive} of 8 here. ${alive < 4 ? "Gather at least four people." : "Everybody ready?"}</p>
-   <div class="people">${roster()}</div>
-   ${boss ? button("Start game", "start", "primary", alive < 4 ? "disabled" : "") : waiting("Waiting for " + who(host) + " to start.")}
-   ${button("Leave room", "leave", "text")}`;
-  } else if (phase === "final") {
-    const winners = leaders.filter((m) => m.score === leaders[0].score);
-    content = `<small>Final scores</small><h1>${winners.map((m) => escape(m.name)).join(" & ")} <em>${winners.length > 1 ? "tie" : "wins"}!</em></h1>${board()}${boss ? button("Play again", "start", "primary", alive < 4 ? "disabled" : "") + button("Return to lobby", "reset", "") : waiting()}`;
-  } else if (!lineup.includes(me)) {
-    content = `<h2>You’re watching.</h2>${board()}<p>Join the next round from the lobby.</p>`;
-  } else if (phase === "predict") {
-    content = talking
-      ? `<h1>Keep your eyes <em>here.</em></h1><p>Your friends are making predictions. You’ll see the topic when you start the clock.</p>`
-      : pick === undefined
-        ? `<h2>${prompt}</h2><p>What will ${who(speaker)} say? Tap once to lock in your secret pick.</p>${grid("pick")}`
-        : `<h2>You picked <em>${words[pick]}.</em></h2><p>Keep it quiet. If anyone else picked it, neither of you can steal it.</p>`;
-    content += `<small>${count} of ${lineup.length - 1} picks locked</small>`;
-  } else if (phase === "ready") {
-    content = talking
-      ? `<h1>Ready to <em>speak?</em></h1><p>Say three different things that fit the topic. You have eight seconds.</p>${button("Start the clock", "speak")}`
-      : `<h2>Listen closely.</h2>${waiting(who(speaker) + " starts the clock." + (pick !== undefined ? " Your pick is " + words[pick] + "." : ""))}`;
-  } else if (phase === "talk") {
-    content = `<h1>${prompt}</h1><div id="clock"></div><div class="track"><div id="wire"></div></div><p>${talking ? "Say three out loud!" : "Listen to " + who(speaker) + "."}</p>`;
-  } else if (phase === "judge") {
-    if (boss && !changed && $("#judge")) return;
-    content = boss
-      ? `<h2 id="judge">${prompt}</h2><p>How many answers counted, including words off the list?</p><div class="nums">${[0, 1, 2, 3].map((i) => button(i, "num", "", `data-id="${i}" aria-pressed="${i === 3}"`)).join("")}</div><p>Mark only the listed words you heard.</p>${grid("heard")}${button("Reveal predictions", "score")}`
-      : `<h1>Time’s <em>up.</em></h1>${waiting(who(host) + " is marking the answers. Help settle any close calls.")}`;
-  } else if (phase === "reveal") {
-    const hits = Object.keys(picks).filter((id) => result.delta[id] > 0);
-    content = `<h2>${result.skipped ? "Turn skipped" : hits.length ? hits.length + " stolen!" : "No steals!"}</h2>
-  <p>${who(speaker)} keeps ${result.delta[speaker]} of ${result.count} points.</p>
-  <div>${[...new Set(Object.values(picks))]
-    .map((w) => {
-      const ids = lineup.filter((id) => picks[id] === w);
-      return `<div class="row"><span><b>${words[w]}</b><br><span class="sub">${ids.map(who).join(", ")}</span></span><small>${!result.heard.includes(w) ? "Miss" : ids.length > 1 ? "Canceled" : "Steal +1"}</small></div>`;
-    })
-    .join(
-      "",
-    )}</div>${board()}${boss ? button(turn === lineup.length - 1 ? "Final scores" : "Next speaker", "next") : waiting()}`;
-  }
-  const tools =
-    boss && !["lobby", "final"].includes(phase)
-      ? `<details><summary>Host controls</summary><div class="actions">${phase === "predict" && count ? button("Close picks early", "close", "") : ""}${["predict", "ready"].includes(phase) ? button("Skip speaker", "skip", "") : ""}${button("End game", "end", "")}</div></details>`
-      : "";
-  main.innerHTML = `<section class="stage stack">${["final", "lobby"].includes(phase) ? "" : title}${content}${tools}</section>`;
-  if (changed) {
-    scrollTo(0, 0);
-    main.setAttribute("tabindex", "-1");
-    main.focus({ preventScroll: true });
-  }
-  tick();
-}
-function tick() {
-  const clock = $("#clock");
-  if (!clock) return;
-  const ms = Math.min(8000, Math.max(0, state.ends - Date.now() - offset));
-  clock.textContent = Math.ceil(ms / 1000) || "Time!";
-  $("#wire").style.transform = `scaleX(${ms / 8000})`;
-}
-setInterval(tick, 60);
-main.addEventListener("click", async (e) => {
-  const b = e.target.closest("button[data-act]");
-  if (!b) return;
-  const act = b.dataset.act,
-    i = Number(b.dataset.id);
-  if (act === "createForm" || act === "joinForm")
-    return entry(act === "joinForm");
-  if (act === "home") return location.replace("/");
-  if (act === "invite") {
+
+let qrCode, qrSVG;
+async function qr(code) {
+  if (qrCode !== code) {
     try {
-      await navigator.clipboard.writeText(location.href);
-      say("Invite link copied");
+      const { default: generate } = await import("./qr/qrcode.mjs");
+      const image = generate(0, "M");
+      image.addData(location.origin + "/?room=" + code);
+      image.make();
+      qrSVG = image.createSvgTag({ scalable: true });
+      qrCode = code;
     } catch {
-      say("Share this page’s address or the room code.");
+      return;
     }
+  }
+  if ($("#qr") && state?.code === code) $("#qr").innerHTML = qrSVG;
+}
+function accept(room) {
+  const hash = JSON.stringify({ ...room, now: 0 });
+  if (hash === signature) return;
+  signature = hash;
+  const changed =
+    state?.phase !== room.phase ||
+    state?.turn !== room.turn ||
+    state?.cycle !== room.cycle;
+  const newHost = state && room.host !== state.host;
+  const justSealed = state?.pick === undefined && room.pick !== undefined;
+  const rang = state?.phase === "talk" && lastBeat === 0;
+  state = room;
+  // A heartbeat must never pull a choice out from under someone's thumb.
+  if (!changed && !newHost && !justSealed && room.lineup.includes(room.me)) {
+    if (["talk", "judge", "ready", "reveal"].includes(room.phase)) return;
+    if (room.phase === "predict" && $("[data-act=pick]")) {
+      $("#sealed-count").textContent = room.people.filter(
+        (p) => p.locked,
+      ).length;
+      return;
+    }
+  }
+  if (changed || newHost) {
+    if (changed) {
+      draft = { pick: undefined, heard: new Set(), other: 0 };
+      lastBeat = undefined;
+    }
+    modal.close();
+    say("");
+  }
+  if (newHost && room.host === room.me) say("You’re the new host.");
+  const tag = $("#room");
+  tag.hidden = false;
+  tag.textContent = practice ? "Exit" : room.code;
+  tag.setAttribute(
+    "aria-label",
+    practice ? "Exit practice" : "Room " + room.code + " · Copy link",
+  );
+  const previous = document.activeElement;
+  const active = main.contains(previous) ? previous.dataset.act : undefined;
+  const peek = !changed && $(".secret")?.open;
+  const html = table(room, draft);
+  if (changed || justSealed) go("table", html);
+  else {
+    main.classList.remove("enter");
+    main.innerHTML = html;
+    if (peek && $(".secret")) $(".secret").open = true;
+    if (active) {
+      const selector =
+        `[data-act="${active}"]` +
+        (previous.dataset.id ? `[data-id="${previous.dataset.id}"]` : "");
+      main.querySelector(selector)?.focus({ preventScroll: true });
+    }
+  }
+  if (room.phase === "lobby") qr(room.code);
+  if ($("#tally")) updateTally();
+  const speaking = room.lineup[room.turn] === room.me;
+  if (changed) {
+    if (room.phase === "ready" && speaking) cue("ready");
+    if (room.phase === "talk" && speaking) cue("start");
+    if (room.phase === "reveal") cue("reveal");
+    if (room.phase === "final") cue("finish");
+    if (room.phase === "judge" && !rang && speaking) cue("stop");
+    if (room.phase === "predict") cue("wake");
+  }
+  cancelAnimationFrame(frame);
+  if (room.phase === "talk") tick();
+}
+
+function tick() {
+  const { ends, seconds, script, lineup, turn, me } = state;
+  const left = Math.min(
+    seconds,
+    Math.max(0, (ends - Date.now() - skew) / 1000),
+  );
+  const beat = Math.ceil(left);
+  $("#sweep").style.strokeDashoffset = 1 - left / seconds;
+  if (beat !== lastBeat) {
+    $("#clock").textContent = beat || "Time!";
+    $("#dial").classList.toggle("over", !beat);
+    $("#dial").classList.toggle("urgent", beat <= 3);
+    if (lineup[turn] === me && beat <= 3) cue(beat ? "tick" : "stop");
+    if (script)
+      $("#script").textContent =
+        script.slice(0, Math.floor((seconds - left + 1) / 2)).join(" · ") ||
+        "Listening…";
+    lastBeat = beat;
+  }
+  if (left > 0) frame = requestAnimationFrame(tick);
+}
+function updateTally() {
+  const count = draft.heard.size + draft.other;
+  for (const b of main.querySelectorAll(".word")) {
+    const marked = draft.heard.has(+b.dataset.id);
+    b.setAttribute("aria-pressed", String(marked));
+    b.disabled = !marked && count === 3;
+  }
+  $("[data-act=less]").disabled = !draft.other;
+  $("[data-act=more]").disabled = count === 3;
+  $("#extra").textContent = draft.other;
+  $("#tally").textContent =
+    `${count} of 3 answers${state.seconds === 5 && count === 3 ? " · +1 speed bonus" : ""}`;
+}
+
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(
+      location.origin + "/?room=" + state.code,
+    );
+    say("Room link copied");
+    cue("select");
+  } catch {
+    say("Share the address or room code " + state.code);
+  }
+}
+$("#room").onclick = () => (practice ? location.assign("/") : copyLink());
+const confirmText = {
+  skip: ["Skip this speaker?", "Nobody scores this turn.", "Skip turn"],
+  close: [
+    "Close picks early?",
+    "Anyone still choosing will miss this turn.",
+    "Close picks",
+  ],
+  end: [
+    "End this game?",
+    "Clear scores and take everyone back to the lobby.",
+    "End game",
+  ],
+  leave: ["Leave the room?", "You’ll give up your seat.", "Leave room"],
+  zero: [
+    "No answers?",
+    "Reveal the picks with no points this turn.",
+    "Reveal for zero",
+  ],
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-act]");
+  if (!b || b.disabled) return;
+  const action = b.dataset.act,
+    i = Number(b.dataset.id);
+  if (action === "dismiss") {
+    modal.close();
     return;
   }
-  if (act === "num") {
-    document
-      .querySelectorAll(".nums button")
+  if (action === "pluck") {
+    pluck(b);
+    cue("pluck");
+    return;
+  }
+  if (action === "home") return location.replace("/");
+  if (action === "createForm" || action === "joinForm") {
+    cue("wake");
+    return showEntry(action === "joinForm");
+  }
+  if (action === "invite") return copyLink();
+  if (action === "controls") return hostControls();
+  if (pending) return;
+  if (action === "select") {
+    draft.pick = i;
+    main
+      .querySelectorAll(".word")
       .forEach((el) => el.setAttribute("aria-pressed", String(el === b)));
+    $("[data-act=pick]").disabled = false;
+    cue("select");
     return;
   }
-  if (act === "heard") {
-    b.setAttribute(
-      "aria-pressed",
-      String(b.getAttribute("aria-pressed") !== "true"),
+  if (["heard", "less", "more"].includes(action)) {
+    const remove =
+      action === "less" || (action === "heard" && draft.heard.has(i));
+    if (action === "heard") remove ? draft.heard.delete(i) : draft.heard.add(i);
+    else draft.other += remove ? -1 : 1;
+    updateTally();
+    cue(remove ? "lift" : "select");
+    return;
+  }
+  const count = draft?.heard.size + draft?.other;
+  const check = action === "score" && !count ? "zero" : action;
+  if (!b.dataset.confirm && (confirmText[check] || check === "remove")) {
+    const [question, body, label] = confirmText[check] ?? [
+      `Remove ${esc(state.people.find((p) => p.id === i).name)}?`,
+      "They can rejoin from the lobby.",
+      "Remove",
+    ];
+    dialog(
+      `<h2 id="dialog-title">${question}</h2><p>${body}</p>${btn(action, label, "primary", `data-confirm="true" data-id="${i}"`)}${btn("dismiss", "Cancel", "bare")}`,
     );
     return;
   }
-  if (act === "remove" && !confirm("Remove this player from the lobby?"))
-    return;
-  if (act === "end" && !confirm("End this game and reset scores?")) return;
-  if (act === "skip" && !confirm("Skip this speaker with no points?")) return;
-  const fields =
-    act === "pick"
-      ? { word: i }
-      : act === "remove"
-        ? { seat: i }
-        : act === "score"
-          ? {
-              count: Number($(".nums [aria-pressed=true]").dataset.id),
-              heard: [
-                ...document.querySelectorAll(".grid [aria-pressed=true]"),
-              ].map((el) => Number(el.dataset.id)),
-            }
-          : {};
-  while (busy) await new Promise((done) => setTimeout(done, 60));
-  if (!b.isConnected) return;
-  await send(act === "end" ? "reset" : act, fields);
+  modal.close();
+  if (action === "pick") {
+    if (practice) cue("lock");
+    return act("pick", { word: draft.pick });
+  }
+  if (action === "score")
+    return act("score", { count, heard: [...draft.heard] });
+  if (action === "remove") return act("remove", { seat: i });
+  if (action === "rush") return act("speak", { rush: true });
+  act(action === "end" ? "reset" : action);
 });
-if (code && localStorage.getItem(stored(code))) {
-  key = localStorage.getItem(stored(code));
-  send("sync");
-} else if (code) entry(true);
-else home();
+
+try {
+  if (initialCode) key = localStorage.getItem(stored(initialCode));
+} catch {}
+if (key) {
+  go("entry", '<p role="status">Finding your seat…</p>');
+  sync();
+} else if (initialCode) showEntry(true, initialCode);
+else if (params.has("practice")) {
+  practice = rehearsal(accept);
+  practice.begin();
+} else go("home", home());

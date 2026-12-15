@@ -47,7 +47,23 @@ Things in a playground|slide,swing,kids,sand,seesaw,monkey bars,bench,ball
 Things you can break|glass,bone,heart,window,promise,record,phone,rule
 Things you can peel|banana,orange,apple,potato,carrot,onion,skin,egg
 Things with a tail|dog,cat,monkey,horse,mouse,kite,lion,fox
-Things that are red|apple,tomato,fire truck,rose,blood,strawberry,cherry,stop sign`
+Things that are red|apple,tomato,fire truck,rose,blood,strawberry,cherry,stop sign
+Things a pirate might carry|map,parrot,treasure,compass,hat,rum,hook,spyglass
+Things you blame on the dog|smell,mess,noise,fart,homework,missing food,broken vase,hair
+Things you would save from a sinking ship|phone,dog,food,water,life jacket,money,friend,photos
+Things you might haunt as a ghost|house,school,castle,ex,graveyard,hotel,attic,office
+Terrible places to fall asleep|wheel,work,class,train,toilet,bath,church,date
+Things you pretend to understand|math,wine,art,politics,sports,joke,taxes,crypto
+Things a magician makes disappear|rabbit,coin,card,person,hat,watch,scarf,money
+Things you hide before guests arrive|laundry,dishes,clothes,mess,trash,toys,dust,shoes
+Things people lie about on a date|age,height,job,money,hobbies,ex,weight,interests
+Things you could wear as a crown|hat,flowers,bucket,bowl,paper,leaves,towel,tiara
+Things you shout at a screen|no,yes,go,stop,run,why,come on,what
+Things a dragon guards|gold,treasure,princess,eggs,castle,cave,jewels,bridge
+Things that ruin a picnic|rain,ants,bees,wind,birds,bugs,dog,heat
+Things you whisper|secret,gossip,password,name,love,surprise,sorry,rumor
+Things worth queuing for|food,tickets,concert,coffee,ride,ice cream,toilet,free stuff
+Things you should never microwave|metal,foil,egg,phone,fork,spoon,plastic,grapes`
     .split("\n")
     .map((line) => {
       const [prompt, words] = line.split("|");
