@@ -1,0 +1,237 @@
+import {
+  allocateSeat,
+  normalizeDisplayName,
+  selectMatchParticipants,
+  selectNextHost,
+  isHostStale,
+} from "./vendor/parlor/core.ts";
+import { deck } from "./deck.js";
+
+export class RuleError extends Error {}
+export function check(value, message = "That turn has changed. Try again.") {
+  if (!value) throw new RuleError(message);
+}
+const policy = { heartbeatMs: 30000, hostStaleMs: 30000 };
+const active = (m, now) => !isHostStale(m, now, policy);
+export const lifetime = 4 * 3600000;
+export function newRoom(code, now) {
+  return {
+    code,
+    expires: now + lifetime,
+    members: [],
+    host: 0,
+    phase: "lobby",
+    cycle: 0,
+    turn: 0,
+    unused: [],
+    lineup: [],
+  };
+}
+function deal(s) {
+  if (!s.unused.length) s.unused = deck.map((_, i) => i);
+  const random = crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+  s.card = s.unused.splice(Math.floor(random * s.unused.length), 1)[0];
+  s.phase = "predict";
+  s.picks = {};
+  s.result = null;
+  s.ends = 0;
+}
+export function score(lineup, speaker, picks, heard, count) {
+  check(
+    Number.isInteger(count) &&
+      count >= 0 &&
+      count <= 3 &&
+      Array.isArray(heard) &&
+      heard.length <= count &&
+      heard.every((w) => Number.isInteger(w) && w >= 0 && w < 8) &&
+      new Set(heard).size === heard.length,
+    "Check which answers you heard.",
+  );
+  const delta = Object.fromEntries(lineup.map((id) => [id, 0]));
+  delta[speaker] = count;
+  for (const word of heard) {
+    const hits = lineup.filter((id) => picks[id] === word);
+    if (hits.length === 1) {
+      delta[hits[0]]++;
+      delta[speaker]--;
+    }
+  }
+  return { heard, count, delta };
+}
+export function move(s, token, cmd, now) {
+  check(now < s.expires, "This table has closed. Start a new one.");
+  let actor = s.members.find((m) => m.playerId === token);
+  if (!actor && ["create", "join"].includes(cmd.type)) {
+    check(
+      s.phase === "lobby",
+      "A game is in progress. Join when the host returns to the lobby.",
+    );
+    const clean = normalizeDisplayName(cmd.name);
+    check(
+      clean.ok && !/[\p{Cc}\p{Cf}]/u.test(clean.value),
+      "Enter a name between 1 and 24 characters.",
+    );
+    check(
+      !s.members.some(
+        (m) => m.name.toLowerCase() === clean.value.toLowerCase(),
+      ),
+      "Someone has that name. Pick another.",
+    );
+    const seat = allocateSeat(s.members.map((m) => m.seatIndex));
+    check(s.members.length < 8 && seat.ok, "This table is full.");
+    actor = {
+      playerId: token,
+      seatIndex: seat.value,
+      name: clean.value,
+      joinedAt: now,
+      eligibleFromCycle: 1,
+      score: 0,
+    };
+    s.members.push(actor);
+  }
+  check(actor, "Join this room again.");
+  actor.lastSeenAt = now;
+  const me = actor.seatIndex;
+  if (!s.members.some((m) => m.seatIndex === s.host && active(m, now))) {
+    const eligible =
+      s.lineup.length && s.phase !== "final"
+        ? s.members.filter((m) => s.lineup.includes(m.seatIndex))
+        : s.members;
+    const next = selectNextHost({ members: eligible, now, policy });
+    if (next.ok) s.host = next.value.seatIndex;
+  }
+  if (s.phase === "talk" && now >= s.ends) s.phase = "judge";
+  const host = () => check(s.host === me, "Only the host can do that.");
+  if (!["create", "join", "sync"].includes(cmd.type))
+    check(
+      cmd.cycle === s.cycle && cmd.turn === s.turn && cmd.phase === s.phase,
+    );
+  const speaker = s.lineup[s.turn];
+  switch (cmd.type) {
+    case "create":
+    case "join":
+    case "sync":
+      break;
+    case "leave":
+      check(s.phase === "lobby");
+      s.members = s.members.filter((m) => m !== actor);
+      if (me === s.host)
+        s.host = s.members.find((m) => active(m, now))?.seatIndex ?? -1;
+      return null;
+    case "remove":
+      host();
+      check(s.phase === "lobby" && cmd.seat !== me);
+      s.members = s.members.filter((m) => m.seatIndex !== cmd.seat);
+      break;
+    case "reset":
+      host();
+      s.phase = "lobby";
+      s.lineup = [];
+      s.turn = 0;
+      s.picks = {};
+      s.ends = 0;
+      s.result = null;
+      for (const m of s.members) m.score = 0;
+      break;
+    case "start": {
+      host();
+      check(["lobby", "final"].includes(s.phase));
+      const lineup = selectMatchParticipants({
+        cycle: s.cycle + 1,
+        members: s.members,
+        now,
+        minPlayers: 4,
+        maxPlayers: 8,
+        policy,
+      });
+      check(lineup.ok, "Gather at least four connected players.");
+      s.lineup = lineup.value.map((m) => m.seatIndex);
+      for (const m of s.members) m.score = 0;
+      s.cycle++;
+      s.turn = 0;
+      deal(s);
+      break;
+    }
+    case "pick":
+      check(
+        s.phase === "predict" &&
+          s.lineup.includes(me) &&
+          me !== speaker &&
+          Number.isInteger(cmd.word) &&
+          cmd.word >= 0 &&
+          cmd.word < 8 &&
+          s.picks[me] === undefined,
+      );
+      s.picks[me] = cmd.word;
+      if (Object.keys(s.picks).length === s.lineup.length - 1)
+        s.phase = "ready";
+      break;
+    case "close":
+      host();
+      check(s.phase === "predict" && Object.keys(s.picks).length > 0);
+      s.phase = "ready";
+      break;
+    case "speak":
+      check(s.phase === "ready" && me === speaker);
+      s.phase = "talk";
+      s.ends = now + 8000;
+      break;
+    case "skip":
+      host();
+      check(["predict", "ready"].includes(s.phase));
+      s.result = { ...score(s.lineup, speaker, s.picks, [], 0), skipped: true };
+      s.phase = "reveal";
+      break;
+    case "score":
+      host();
+      check(s.phase === "judge");
+      s.result = score(s.lineup, speaker, s.picks, cmd.heard, cmd.count);
+      for (const m of s.members) m.score += s.result.delta[m.seatIndex] ?? 0;
+      s.phase = "reveal";
+      break;
+    case "next":
+      host();
+      check(s.phase === "reveal");
+      if (s.turn + 1 === s.lineup.length) s.phase = "final";
+      else {
+        s.turn++;
+        deal(s);
+      }
+      break;
+    default:
+      check(false, "Unknown action.");
+  }
+  return view(s, me, now);
+}
+function view(s, me, now) {
+  const speaker = s.lineup[s.turn],
+    open = ["talk", "judge", "reveal"].includes(s.phase);
+  const guessing =
+    ["predict", "ready"].includes(s.phase) &&
+    s.lineup.includes(me) &&
+    me !== speaker;
+  const showMenu =
+    guessing || s.phase === "reveal" || (s.phase === "judge" && s.host === me);
+  return {
+    me,
+    now,
+    code: s.code,
+    host: s.host,
+    cycle: s.cycle,
+    turn: s.turn,
+    phase: s.phase,
+    lineup: s.lineup,
+    people: s.members.map((m) => ({
+      id: m.seatIndex,
+      name: m.name,
+      score: m.score,
+      here: active(m, now),
+      locked: s.picks?.[m.seatIndex] !== undefined,
+    })),
+    prompt: open || guessing ? deck[s.card].prompt : undefined,
+    words: showMenu ? deck[s.card].words : undefined,
+    pick: s.picks?.[me],
+    ends: s.ends,
+    ...(s.phase === "reveal" ? { picks: s.picks, result: s.result } : {}),
+  };
+}

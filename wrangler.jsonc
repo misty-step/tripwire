@@ -1,0 +1,13 @@
+{
+  "name": "tripwire",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes":[{"pattern":"tripwire.mistystep.io","custom_domain":true}],
+  "assets":{"directory":"public"},
+  "durable_objects":{"bindings":[{"name":"ROOMS","class_name":"Table"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["Table"]}],
+  "observability":{"enabled":true},
+  "ratelimits":[{"name":"TRAFFIC","namespace_id":"473902","simple":{"limit":1440,"period":60}},{"name":"ENTRIES","namespace_id":"473901","simple":{"limit":25,"period":60}}]
+}

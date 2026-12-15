@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Tripwire · A party game by Misty Step</title>
+    <meta
+      name="description"
+      content="Say three things in eight seconds. Your friends are betting on what you'll say. A live game for 4–8 people in one room."
+    />
+    <script src="/manaburn/src/theme-init.js"></script>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/manaburn/src/manaburn.css" />
+    <link rel="stylesheet" href="/game.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="logo"
+        ><img src="mark.svg" width="33" height="33" alt="" />Tripwire</a
+      ><span id="room"></span><button class="text" id="help">Rules</button
+      ><button id="theme" class="text" aria-label="Theme"></button>
+    </header>
+    <main id="main">
+      <noscript>Enable JavaScript to play Tripwire.</noscript>
+    </main>
+    <p role="status" id="message"></p>
+    <footer>
+      <a href="https://mistystep.io">Misty Step</a
+      ><a href="https://parlor.mistystep.io">Built with Parlor</a>
+    </footer>
+    <dialog>
+      <form method="dialog">
+        <button aria-label="Close" class="text">Close</button>
+      </form>
+      <small>How to play</small>
+      <h2>Mind the obvious.</h2>
+      <p>
+        Gather 4–8 friends in one room. Each person gets one turn as speaker.
+        Keep your screen private.
+      </p>
+      <ol>
+        <li>
+          <b>Predict.</b> Everyone except the speaker sees the topic and
+          secretly picks one likely answer.
+        </li>
+        <li>
+          <b>Speak.</b> The speaker starts the clock and sees the topic. Say
+          three different things that fit in eight seconds. Any valid answer
+          counts.
+        </li>
+        <li>
+          <b>Settle up.</b> The host marks how many counted and which listed
+          words came up. Plurals count. The table settles close calls.
+        </li>
+      </ol>
+      <p>
+        Each answer earns the speaker a point unless exactly one friend
+        predicted it. That friend steals it. Duplicate predictions cancel each
+        other out.
+      </p>
+      <p>
+        Highest total after a trip around the table wins. Ties share the win.
+      </p>
+      <form method="dialog"><button class="primary">Got it</button></form>
+    </dialog>
+  </body>
+</html>
