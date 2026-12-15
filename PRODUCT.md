@@ -14,6 +14,12 @@ Four to eight friends, one phone each, one trip around the table. The fun comes 
 
 > Give me a sort of design playground of a bunch of different ways that we could apply Manaburn, or use Manaburn as inspiration for some kind of aesthetic that feels native to Tripwire, that really feels like it expresses this game.
 
-Give the owner a working comparison with the same content and playable turns. Explore the whole identity, including distinct logos, backgrounds, illustrations, avatars and the clock. Keep the studio credit quiet in the footer. Put Tripwire, rules, settings and getting into a game first. This exploration belongs to Tripwire alone. Let the owner choose the permanent art direction.
+> Blurt is the best one for sure, and we should basically use Blurt for everything.
+>
+> The mouth yelling, having a good time, that’s like the logo. That’s the primary thing.
+>
+> A wide range of expressiveness, a bunch of different characters and personalities that are all actually, when you get down to it, just mouths.
+
+Blurt is the public identity of Tripwire. Give every seat a memorable mouth from the same comic. Carry that character from the lobby through the last reveal. Keep the game, rules and settings up front, with a small Misty Step credit in the footer. Preserve the design playground and existing shared designs as an optional archive. Keep the rest of the studio’s games unchanged.
 
 See [the rules](SPEC.md) and [art direction](DESIGN.md).
