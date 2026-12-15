@@ -10,4 +10,10 @@ Four to eight friends, one phone each, one trip around the table. The fun comes 
 - Let the host tap what everyone heard, with equal credit for valid answers outside the list. Uncover the picks together. Trace each answer to its owner, explain collisions, show the running score and name the next speaker. Share ties. Start again with the people still here.
 - Preserve Parlor, live room keys, expiration, roster, scores, deal order and in-flight games through a deploy. Keep private information off the wire until entitled. Respect quiet tables, screen readers, reduced motion and both system themes.
 
+## A visual identity for this game
+
+> Give me a sort of design playground of a bunch of different ways that we could apply Manaburn, or use Manaburn as inspiration for some kind of aesthetic that feels native to Tripwire, that really feels like it expresses this game.
+
+Give the owner a working comparison with the same content and playable turns. Explore the whole identity, including distinct logos, backgrounds, illustrations, avatars and the clock. Keep the studio credit quiet in the footer. Put Tripwire, rules, settings and getting into a game first. This exploration belongs to Tripwire alone. Let the owner choose the permanent art direction.
+
 See [the rules](SPEC.md) and [art direction](DESIGN.md).
