@@ -18,6 +18,12 @@ Four to eight friends, one phone each, one trip around the table. The fun comes 
 
 Give an inside joke the same chance to score as the obvious answer. Deal from a large library of distinct, speakable topics. Remember recent topics on returning phones so a new room and a different host can still get a fresh game. No accounts or long-lived records of people’s predictions.
 
+## Same answer
+
+> If I write “sneakers” and somebody else picks “shoes,” the host should be able to say those count as the same thing, right?
+
+Let the host count different expressions as one spoken answer, even when the suggestions miss a local phrase or an inside joke. Offer likely matches quickly and cheaply. A suggestion is always optional. Keep judging usable immediately, protect private picks and let the table settle the call.
+
 ## A visual identity for this game
 
 > Give me a sort of design playground of a bunch of different ways that we could apply Manaburn, or use Manaburn as inspiration for some kind of aesthetic that feels native to Tripwire, that really feels like it expresses this game.
