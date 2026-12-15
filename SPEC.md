@@ -1,7 +1,10 @@
-# Tripwire
+# Tripwire rules
 
-Four to eight friends take turns naming three things out loud. No account, microphone, app install or shared display. A host shares a link or four-character Parlor code. Refreshing keeps your seat. Disconnected hosts can be replaced. A new game starts with the people present.
+Four to eight people join a Parlor room on their own phones. A host shares a link, QR or four-character code. Everyone connected when the deal starts speaks once, in seat order.
 
-Each player speaks once per game. Everybody else secretly predicts one answer from eight. The speaker sees neither the category nor the menu before starting their eight seconds. After time runs out the host records the number of valid answers and which words the room heard. Accept plurals and let the table decide close calls. A unique correct prediction steals that answer’s point. Duplicates cancel. The room sees every pick and the updated standings together. Most points wins, including ties. A host can skip an absent speaker, return to the lobby or deal a new game.
+1. Listeners see the topic and privately lock one of eight likely answers. The speaker knows only who is ready. The host can close picks early after at least one lock, or skip a speaker for zero.
+2. The speaker starts the clock to see the topic. Say up to three different answers out loud. Take eight seconds or choose five before seeing the topic. In five seconds, three valid answers earn one extra point. The bonus stays with the speaker. Games already underway at the upgrade keep their original eight-second rule.
+3. The host marks each matching word and counts other valid answers. Plurals count. Settle close calls together. A listed answer earns one point for its sole predictor. If nobody or several people picked it, the speaker keeps the point. The speaker keeps each off-list point. A miss scores nothing.
+4. Everyone sees the picks, the reason for each award and updated standings. The host passes to the next speaker. Highest total after the last turn wins. Ties share the win. The host can return to the lobby or deal a new game.
 
-Server time, roster, scoring and per-seat views are authoritative. Rooms expire after four hours. Browser sessions are private to each room.
+Server time, private views, roster and scoring are authoritative. A room-scoped key restores the seat on refresh. A connected player can inherit host duties. Rooms expire after four hours. No audio is recorded. Practice uses simulated friends and never touches a live table.
