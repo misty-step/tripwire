@@ -13,7 +13,33 @@
       content="Say three things in eight seconds. Your friends have already predicted your words. A spoken party game for 4–8 people, one phone each."
     />
     <script src="/manaburn/src/theme-init.js"></script>
-    <link rel="icon" href="/mark.svg" />
+    <meta name="application-name" content="Tripwire" />
+    <meta name="theme-color" content="#fff0d3" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Tripwire" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" sizes="any" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Tripwire" />
+    <meta
+      property="og:description"
+      content="Say three things in eight seconds. Your friends have already guessed what you’ll say."
+    />
+    <meta
+      property="og:image"
+      content="https://tripwire.mistystep.io/share.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Tripwire. Three answers. Eight seconds. A laughing mouth bursts out of a comic panel."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="preload"
       href="/bangers/Bangers-Regular.ttf"
@@ -24,6 +50,7 @@
     <link rel="stylesheet" href="/manaburn/src/manaburn.css" />
     <link rel="stylesheet" href="/game.css" />
     <link rel="stylesheet" href="/blurt.css" />
+    <link rel="stylesheet" href="/mobile.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -68,6 +95,7 @@
         </button>
       </nav>
     </header>
+    <aside id="connection" role="status" hidden></aside>
     <main id="main" tabindex="-1">
       <noscript>Enable JavaScript to play Tripwire.</noscript>
     </main>
@@ -75,6 +103,9 @@
       <a class="studio" href="https://mistystep.io"
         ><span class="mark"></span>Misty Step</a
       >
+      <button type="button" data-act="install" class="bare" hidden>
+        Get the app
+      </button>
       <a class="gallery-link" href="/playground">Design playground</a>
     </footer>
     <p role="status" id="message"></p>

@@ -29,14 +29,7 @@ const lip =
 const shout =
   "M127 188C185 175 217 134 289 156C348 135 413 168 491 190C445 223 473 305 395 345C346 372 248 353 204 313C157 270 173 223 127 188Z";
 
-const hero = `
-<path fill="${gold}" stroke="${black}" stroke-width="4" stroke-linejoin="round" d="${burst}"/>
-<path fill="var(--paper)" d="M45 223 154 236 100 135 219 196 205 116 276 170 304 107 318 162 420 77 382 188 508 128 450 212 554 197 430 267 520 287 423 288 503 380 376 333 404 425 331 365 291 445 251 357 151 431 216 306 74 362 169 287 79 278 180 266Z"/>
-${screen(113, 229, 11, 7, 11, black, 160)}
-${screen(401, 118, 9, 7, 10, red, -28)}
-${screen(386, 337, 9, 8, 9, black, 21)}
-<path fill="var(--ink)" d="M118 130 64 40 103 84 84 32 142 141ZM483 104 523 29 534 35ZM505 112 583 43 549 89 564 84ZM518 324 636 351 583 348 595 368ZM144 382 60 464 94 411 71 418ZM232 419 192 489 209 431Z"/>
-<g transform="rotate(-13 310 250)">
+export const shoutingMouth = `<g transform="rotate(-13 310 250)">
   <g class="wobble" fill="${black}" stroke="${black}" stroke-linecap="round" stroke-linejoin="round">
     <path d="${lip}" transform="translate(-6 13)" stroke-width="10"/>
     <path d="${lip}" stroke-width="8" fill="${red}"/>
@@ -55,7 +48,16 @@ ${screen(386, 337, 9, 8, 9, black, 21)}
       <path d="M215 136l7 8m-17 -4 7 8m-16 -2 8 8m-17 -2 7 7M348 371l-6 15m15 -16 -6 15m15 -16 -6 14m15 -17 -5 13m13 -16 -4 10"/>
     </g>
   </g>
-</g>
+</g>`;
+
+const hero = `
+<path fill="${gold}" stroke="${black}" stroke-width="4" stroke-linejoin="round" d="${burst}"/>
+<path fill="var(--paper)" d="M45 223 154 236 100 135 219 196 205 116 276 170 304 107 318 162 420 77 382 188 508 128 450 212 554 197 430 267 520 287 423 288 503 380 376 333 404 425 331 365 291 445 251 357 151 431 216 306 74 362 169 287 79 278 180 266Z"/>
+${screen(113, 229, 11, 7, 11, black, 160)}
+${screen(401, 118, 9, 7, 10, red, -28)}
+${screen(386, 337, 9, 8, 9, black, 21)}
+<path fill="var(--ink)" d="M118 130 64 40 103 84 84 32 142 141ZM483 104 523 29 534 35ZM505 112 583 43 549 89 564 84ZM518 324 636 351 583 348 595 368ZM144 382 60 464 94 411 71 418ZM232 419 192 489 209 431Z"/>
+${shoutingMouth}
 <g transform="translate(501 117) rotate(19)" stroke="${black}" stroke-width="5" stroke-linejoin="round">
   <path fill="${ivory}" d="M-29 58C-91 13 -52 -105 48 -75C107 -58 116 59 17 63L-30 100 -16 60Z"/>
   <g transform="rotate(-10)">

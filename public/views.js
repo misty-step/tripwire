@@ -3,6 +3,9 @@ import { look, seat, cover, locks, wordmark, gameURL, dial } from "./print.js";
 import { awards, combine, maxPick } from "./rules.js";
 
 const paths = {
+  share: '<path d="M12 15V2m-5 5 5-5 5 5M7 10H4v12h16V10h-3"/>',
+  install:
+    '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8m-4-4v8"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .45-1 1-1 2M12 17v.1"/>',
   sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12"/>',
   silent: '<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/>',
@@ -43,6 +46,7 @@ export const home = () => `<div class="cover">
     <div class="facts"><span>${icon("group")}4–8 players</span><span>${icon("phone")}One phone each</span></div>
     <h1 aria-label="Tripwire">${wordmark(look)}</h1>
     <p>Say three things in <em>eight seconds.</em><br>Your friends have already guessed<br class="wide"> what you’ll say.</p>
+    <a class="resume outline" hidden></a>
     <div class="actions">${btn("createForm", "Create room")}${btn("joinForm", "Join room", "outline")}</div>
     <a class="practice bare" href="${gameURL(look, "practice")}">${icon("play")}Try a practice round</a>
   </div>
@@ -59,8 +63,8 @@ export const cast = (muted = false) => `<section class="troupe">
 export const entry = (join, code) => `<form id="entry" class="stage">
   <div class="eyebrow">${join ? "Join a room" : "Create a room"}</div>
   <h1>${join ? "Take a seat" : "Who’s hosting?"}</h1>
-  ${join ? `<label>Room code<input required name="code" minlength="4" maxlength="4" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="ABCD" value="${esc(code.slice(0, 4))}"></label>` : "<p>Invite 3–7 friends once you have a code.</p>"}
-  <label>Your name<input required name="nickname" maxlength="24" autocomplete="nickname" placeholder="Name or nickname"></label>
+  ${join ? `<label>Room code<input required name="code" autocorrect="off" enterkeyhint="next" minlength="4" maxlength="4" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="ABCD" value="${esc(code.slice(0, 4))}"></label>` : "<p>Invite 3–7 friends once you have a code.</p>"}
+  <label>Your name<input required name="nickname" enterkeyhint="go" maxlength="24" autocomplete="nickname" placeholder="Name or nickname"></label>
   <button class="primary">${join ? "Join room" : "Create room"}</button>${btn("home", "Back", "bare")}
 </form>`;
 
@@ -78,9 +82,10 @@ export const rules = `<h2 id="dialog-title">How to play</h2>
 function lobby({ code, people, host, me }, name, style) {
   const alive = people.filter((p) => p.here).length;
   return `<div class="invite"><div><div class="eyebrow">Room code</div>
-    <h1>${code}</h1>${btn("invite", icon("copy") + "Copy link", "outline")}</div>
+    <h1>${code}</h1></div>
     <div id="qr" role="img" aria-label="Scan to join this room"></div></div>
-    <p>Scan the code or open <strong>${esc(location.host)}</strong> and join with <strong>${code}</strong>.</p>
+    <div class="invite-actions">${btn("shareRoom", icon("share") + "Share invite", "primary")}${btn("invite", icon("copy") + "Copy link", "outline")}</div>
+    <p>Scan the QR or enter <strong>${code}</strong> at <strong>${esc(location.host)}</strong>.</p>
     <div class="roster"><div class="line"><b>At the table</b><span>${alive} of 8 here</span></div>
     ${people
       .map(
@@ -110,7 +115,9 @@ function board(s, leaders, name, style) {
 function grid(words, act, draft) {
   const groups = draft.groups ?? [];
   const labels = combine({ words, picks: {} }, groups).words;
-  return `<div class="grid">${labels
+  const compact =
+    act === "heard" && !groups.length && labels.every((w) => w.length <= 8);
+  return `<div class="grid${compact ? " compact" : ""}">${labels
     .map((word, i) => {
       const group = groups.find((g) => g.includes(i));
       if (group && i !== group[0]) return "";
@@ -164,8 +171,8 @@ function judge(s, draft) {
     ${btn("group", icon("link") + "Group words", "bare group-link")}
     <div class="counter"><label for="extra">Off-list answers</label>${btn("less", icon("minus"), "outline", 'aria-label="Remove off-list answer"')}
       <output id="extra">${draft.other}</output>${btn("more", icon("plus"), "outline", 'aria-label="Add off-list answer"')}</div>
-    <p id="tally" aria-live="polite">${count} of 3 answers</p>
-    ${btn("score", "Reveal predictions")}
+    <div class="verdict"><p id="tally" aria-live="polite">${count} of 3 answers</p>
+    ${btn("score", "Reveal predictions")}</div>
     <p class="note">Plurals count. Settle close calls together.</p>`;
 }
 
@@ -278,7 +285,8 @@ export function table(s, draft, style = look) {
               (!canPlay ? "<p>Four connected players needed.</p>" : "") +
               btn("reset", "Return to lobby", "outline")
             : wait(`${name(host)} can deal again or reopen the lobby.`)
-      }`);
+      }
+      ${!practice && players.some((p) => p.id === me) ? btn("shareScore", icon("share") + "Share my score", "bare") : ""}`);
   }
   if (!lineup.includes(me))
     return stage(

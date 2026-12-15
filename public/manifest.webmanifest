@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Tripwire",
+  "short_name": "Tripwire",
+  "description": "Say three things in eight seconds while your friends predict your answers. A party game for 4–8 players.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#fff0d3",
+  "background_color": "#fff0d3",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Create room", "url": "/?create" },
+    { "name": "Join room", "url": "/?join" },
+    { "name": "Practice round", "url": "/?practice" }
+  ]
+}

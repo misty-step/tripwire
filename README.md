@@ -41,3 +41,9 @@ Clients advertise support for five-second turns. Only a new game in which everyo
 ## Release
 
 From an authorized shell run `npm run deploy -- --var RELEASE:$(git rev-parse HEAD)` on the tested commit. Verify the health revision and play a complete game through a rematch. Check both durations, a reload, duplicate predictions, a steal and an off-list answer. Use Wrangler rollback to the preceding compatible version if needed. Keep the Table binding, migration history and stored rooms intact.
+
+## Phones and offline practice
+
+Choose **Get the app** at home or in Settings. Installation opens the home screen. Return to a live seat from the same browser or installed app while its key is available. Some phones keep app and browser storage separate. Share invite and Copy link contain only a public room link and optional design. Share my score includes the player's points and a link to the game home.
+
+The service worker keeps a versioned copy of public game files. Room requests always go to the server. After changing a cached file run `node test/offline.test.js --refresh` before testing. If the Blurt artwork changes, run `node scripts/icons.mjs` first in a Boat environment with Playwright, headless Chrome and ImageMagick.

@@ -24,6 +24,31 @@ import { rehearsal } from "./practice.js";
 import { cleanPick } from "./rules.js";
 import { blurt, muted, unlock, cue, toggle } from "./sound.js";
 
+import {
+  share,
+  installation,
+  recentSeat,
+  rememberSeat,
+  forgetSeat,
+  screenAwake,
+} from "./mobile.js";
+
+const install = installation();
+const awake = screenAwake();
+if ("serviceWorker" in navigator) {
+  window.addEventListener(
+    "load",
+    () => {
+      navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .catch(() => {
+          // Private browsing or storage constraints can disable offline play.
+        });
+    },
+    { once: true },
+  );
+}
+
 const $ = (s) => document.querySelector(s);
 const main = $("#main"),
   modal = $("dialog");
@@ -85,6 +110,8 @@ if (comic && look.players === "blurt") {
   $(".gallery-link").href = "/playground?look=" + code(look);
 const inviteURL = (code) => location.origin + gameURL(look, "room=" + code);
 function toolbar() {
+  $('meta[name="theme-color"]').content =
+    editions[look.color][theme.resolved][0];
   control(
     $("#sound"),
     muted ? "Turn sound on" : "Mute sound",
@@ -110,6 +137,8 @@ $("#settings").onclick = () => {
     <p>${code(look).includes(".") ? "Custom mix" : editions[look.art].name}${state && !practice ? "" : ` · <a href="/playground?look=${code(look)}">Design playground</a>`}</p>
     <button id="theme" class="outline"></button>
     <button id="audio-pref" class="outline"></button>
+    ${btn("shareGame", icon("share") + "Share Tripwire", "outline")}
+    ${install.available ? btn("install", icon("install") + "Get the app", "outline") : ""}
     ${btn("dismiss", "Done")}`);
   toolbar();
   $("#theme").onclick = () => {
@@ -178,12 +207,90 @@ function hostControls() {
     ${["predict", "ready"].includes(phase) ? btn("skip", "Skip speaker", "outline") : ""}
     ${btn("end", "End game", "outline")}${btn("dismiss", "Keep playing")}`);
 }
+function updateWakeLock() {
+  awake(!!state && !["final", "lobby"].includes(state.phase));
+}
+let offline = false;
+function connectivity() {
+  document.body.classList.toggle("offline", offline);
+  const banner = $("#connection");
+  banner.hidden = !offline || !!practice;
+  if (!banner.hidden) {
+    const home = document.body.dataset.view === "home";
+    const waiting = state || (initialCode && key);
+    banner.innerHTML = home
+      ? "Offline · Practice is available"
+      : (waiting
+          ? "Offline · Waiting to reconnect"
+          : "Offline · Rooms need a connection") +
+        ` <a href="${gameURL(look, "practice")}">Practice</a>`;
+  }
+  const resume = $(".resume");
+  if (resume) {
+    const code = recentSeat();
+    resume.hidden = !code || offline;
+    if (code) {
+      resume.href = gameURL(look, "room=" + code);
+      resume.textContent = "Return to room " + code;
+    }
+  }
+}
+function reconnect() {
+  connectivity();
+  updateWakeLock();
+  if (
+    !document.hidden &&
+    !practice &&
+    (state || (key && initialCode && !$("#entry")))
+  ) {
+    clearTimeout(timer);
+    sync();
+  }
+}
+// WebKit may report "offline" with a working route to the game. Check our
+// own origin before changing the home screen. Never block a real request.
+let probe = 0;
+async function checkSignal() {
+  const attempt = ++probe;
+  if (
+    !practice &&
+    (offline ||
+      !navigator.onLine ||
+      (document.body.dataset.view === "home" &&
+        navigator.serviceWorker?.controller))
+  ) {
+    const connected = await fetch("/api/health", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(3500),
+    }).then(
+      () => true,
+      () => false,
+    );
+    if (attempt !== probe) return;
+    offline = !connected;
+  } else offline = false;
+  reconnect();
+}
+window.addEventListener("online", checkSignal);
+window.addEventListener("offline", checkSignal);
+window.addEventListener("storage", connectivity);
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) checkSignal();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) updateWakeLock();
+  else checkSignal();
+});
+window.addEventListener("pagehide", () => awake(false));
+
 function go(view, html) {
   document.body.dataset.view = view;
   $("#play").hidden = view === "table";
   if (view === "table" && !practice) $(".logo").removeAttribute("href");
   main.classList.add("enter");
   main.innerHTML = html;
+  connectivity();
+  updateWakeLock();
   main.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
@@ -197,6 +304,13 @@ function showEntry(join, code = "") {
   $("#room").hidden = true;
   go("entry", entry(join, code));
   const form = $("#entry");
+  const codeInput = form.elements.code;
+  codeInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing && codeInput.validity.valid) {
+      e.preventDefault();
+      form.elements.nickname.focus();
+    }
+  });
   form.onsubmit = (e) => {
     e.preventDefault();
     const data = new FormData(form);
@@ -222,16 +336,25 @@ function schedule() {
   // A failed first restore has its own retry and no state yet.
   if (!state || practice || pending) return;
   clearTimeout(timer);
-  const delay = { talk: 600, ready: 440, predict: 820 }[state.phase] ?? 1200;
+  const delay = offline
+    ? 3500
+    : ({ talk: 600, ready: 440, predict: 820 }[state.phase] ?? 1200);
   const left = state.ends - Date.now() - skew;
   timer = setTimeout(
     sync,
-    state.phase === "talk" ? Math.max(80, Math.min(delay, left + 24)) : delay,
+    !offline && state.phase === "talk"
+      ? Math.max(80, Math.min(delay, left + 24))
+      : delay,
   );
 }
+let polling = false;
 function sync() {
-  if (pending || practice) return;
-  syncing = send("sync").finally(schedule);
+  if (pending || practice || polling) return;
+  polling = true;
+  syncing = send("sync").finally(() => {
+    polling = false;
+    schedule();
+  });
 }
 async function act(type, fields = {}) {
   if (pending) return;
@@ -274,11 +397,18 @@ async function send(type, fields = {}) {
       signal: AbortSignal.timeout(8500),
     });
     const { room, error } = await res.json();
+    if (offline) {
+      offline = false;
+      connectivity();
+      say("");
+    }
     if (error) {
       if (type === "sync" && res.status === 409) {
+        key = undefined;
         cancelAnimationFrame(frame);
         try {
           localStorage.removeItem(stored(code));
+          forgetSeat(code);
         } catch {}
         state = undefined;
         signature = "";
@@ -291,6 +421,7 @@ async function send(type, fields = {}) {
     if (type === "leave") {
       try {
         localStorage.removeItem(stored(code));
+        forgetSeat(code);
       } catch {}
       location.replace(gameURL(look));
       return;
@@ -301,17 +432,27 @@ async function send(type, fields = {}) {
       history.replaceState(null, "", gameURL(look, "room=" + room.code));
       try {
         localStorage.setItem(stored(room.code), key);
+        rememberSeat(room);
       } catch {
         say("Storage is unavailable. Keep this tab open to hold your seat.");
       }
     }
     received = room;
   } catch {
-    if (state) say("Connection interrupted. Reconnecting…");
-    else if (type === "sync") {
+    if (state) {
+      if (!offline) {
+        offline = true;
+        connectivity();
+      }
+    } else if (type === "sync") {
       say("Reconnecting to your room…");
       timer = setTimeout(sync, 2000);
-    } else say("Couldn’t reach the table. Try again.");
+    } else
+      say(
+        offline
+          ? "Reconnect to play with friends."
+          : "Couldn’t reach the table. Try again.",
+      );
   }
   if (received) {
     accept(received);
@@ -380,7 +521,7 @@ function accept(room) {
   tag.textContent = practice ? "Exit" : room.code;
   tag.setAttribute(
     "aria-label",
-    practice ? "Exit practice" : "Room " + room.code + " · Copy link",
+    practice ? "Exit practice" : "Room " + room.code + " · Share invite",
   );
   const previous = document.activeElement;
   const active = main.contains(previous) ? previous.dataset.act : undefined;
@@ -498,17 +639,55 @@ function updateTally() {
     `${count} of 3 answers${state.seconds === 5 && count === 3 ? " · +1 speed bonus" : ""}`;
 }
 
-async function copyLink() {
-  try {
-    await navigator.clipboard.writeText(inviteURL(state.code));
-    say("Room link copied");
+async function sendLink(action) {
+  const room = action === "shareRoom" || action === "invite";
+  const payload = {
+    title: room ? "Join Tripwire · " + state.code : "Tripwire",
+    url: room ? inviteURL(state.code) : location.origin + gameURL(look),
+  };
+  if (action === "shareScore") {
+    const score = state.people.find((p) => p.id === state.me).score;
+    payload.text = `I scored ${score} ${score === 1 ? "point" : "points"} in Tripwire!`;
+  }
+  const outcome = await share(payload, action === "invite");
+  if (outcome === "copied") {
+    say(
+      payload.text
+        ? "Score and link copied"
+        : room
+          ? "Room link copied"
+          : "Game link copied",
+    );
     cue("select");
-  } catch {
-    say("Share the address or room code " + state.code);
+  } else if (outcome === "manual") {
+    dialog(`<h2 id="dialog-title">Copy ${payload.text ? "your score" : "the link"}</h2>
+      <label class="manual">Touch and hold to copy<input readonly></label>
+      ${btn("dismiss", "Done")}`);
+    const input = $(".manual input");
+    input.value = payload.text ? payload.text + " " + payload.url : payload.url;
+    input.focus();
+    input.select();
   }
 }
 $("#room").onclick = () =>
-  practice ? location.assign(gameURL(look)) : copyLink();
+  practice ? location.assign(gameURL(look)) : sendLink("shareRoom");
+
+function installHelp(platform) {
+  const directions = {
+    ios: `<li>Open Tripwire in <b>Safari</b>. Tap ${icon("share")} <b>Share</b> in the toolbar or page menu.</li>
+      <li>Choose <b>Add to Home Screen</b>.</li>
+      <li>Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.</li>`,
+    android:
+      "<li>Open Tripwire in <b>Chrome</b>.</li><li>Open the menu and choose <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Tap <b>Install</b> or <b>Add</b>.</li>",
+    desktop:
+      "<li>Choose <b>Install Tripwire</b> from your browser’s address bar or menu if available.</li><li>On iPhone, open Tripwire in Safari and choose <b>Share → Add to Home Screen</b>.</li>",
+  };
+  dialog(`<img class="app-icon" src="/apple-touch-icon.png" width="68" height="68" alt="">
+    <h2 id="dialog-title">Get Tripwire</h2>
+    <ol class="rules steps">${directions[platform]}</ol>
+    <p>Practice offline after your first visit. Connect to play with friends.</p>
+    ${btn("dismiss", "Got it")}`);
+}
 const confirmText = {
   skip: ["Skip this speaker?", "Nobody scores this turn.", "Skip turn"],
   close: [
@@ -587,7 +766,14 @@ document.addEventListener("click", (e) => {
     cue("wake");
     return showEntry(action === "joinForm");
   }
-  if (action === "invite") return copyLink();
+  if (["invite", "shareRoom", "shareScore", "shareGame"].includes(action)) {
+    if (modal.open) modal.close();
+    return sendLink(action);
+  }
+  if (action === "install") {
+    if (modal.open) modal.close();
+    return install.request(installHelp);
+  }
   if (action === "controls") return hostControls();
   if (pending) return;
   if (action === "group") return dialog(grouping(state, draft));
@@ -691,3 +877,4 @@ else if (params.has("cast") && comic && look.players === "blurt") {
 } else if (params.has("create") || params.has("join"))
   showEntry(params.has("join"));
 else go("home", home());
+if (!navigator.onLine || navigator.serviceWorker?.controller) checkSignal();

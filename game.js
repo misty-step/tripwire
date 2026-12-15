@@ -313,6 +313,7 @@ function view(s, me, now) {
   return {
     me,
     now,
+    expires: s.expires,
     code: s.code,
     host: s.host,
     cycle: s.cycle,

@@ -1,3 +1,4 @@
+import { share } from "./mobile.js";
 import { createTheme, THEME_MODES } from "./manaburn/src/theme.mjs";
 import {
   editions,
@@ -303,6 +304,8 @@ function tick() {
   if (n) frame = requestAnimationFrame(tick);
 }
 function reflect() {
+  $('meta[name="theme-color"]').content =
+    theme.resolved === "dark" ? "#221826" : "#fff0d3";
   const next = THEME_MODES[(THEME_MODES.indexOf(theme.preference) + 1) % 3];
   for (const [el, name, label] of [
     [
@@ -404,10 +407,9 @@ main.onclick = async (e) => {
   }
   if (action === "share") {
     const link = new URL(url(), location.origin).href;
-    try {
-      await navigator.clipboard.writeText(link);
-      say("Design link copied");
-    } catch {
+    const result = await share({ title: "Tripwire design", url: link });
+    if (result === "copied") say("Design link copied");
+    if (result === "manual") {
       const d = $("dialog");
       d.innerHTML =
         '<form method="dialog"><label>Copy this link<input readonly></label><button class="primary">Close</button></form>';
