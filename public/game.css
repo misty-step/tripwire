@@ -476,6 +476,10 @@ form .bare {
   padding: 10px 2px;
   font-size: 15px;
 }
+.secret[open] summary span:first-child,
+.secret:not([open]) summary span:last-child {
+  display: none;
+}
 .secret strong {
   display: block;
   font-size: 22px;

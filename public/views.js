@@ -206,7 +206,7 @@ export function table(s, draft) {
   const secret =
     !words || pick === undefined
       ? ""
-      : `<details class="secret"><summary>Check my pick</summary><strong>${esc(words[pick])}</strong></details>`;
+      : `<details class="secret"><summary><span>Check my pick</span><span>Hide my pick</span></summary><strong>${esc(words[pick])}</strong></details>`;
   const speed =
     s.seconds === 5 ? "Five seconds · +1 for all three" : "Eight seconds";
   const controls =
@@ -254,7 +254,7 @@ export function table(s, draft) {
       <p>${practice ? "Three simulated friends are" : "Your friends are"} predicting your answers. You’ll see the topic when you start the clock.</p>${seats}`);
     if (pick !== undefined)
       return stage(`${status}${roost(listeners)}<h1>Pick <em>sealed.</em></h1>
-      <p>Your screen is safe to show. Wait for ${name(speaker)} to start.</p>${seats}${secret}`);
+      <p>Keep your pick quiet. Wait for ${name(speaker)} to start.</p>${seats}${secret}`);
     return stage(`${status}${title}
       <p>What will ${name(speaker)} say? Pick one in secret.</p>
       ${grid(words, "select", draft)}
