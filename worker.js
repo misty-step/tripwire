@@ -5,7 +5,8 @@ import { newRoom, move, RuleError, check } from "./game.js";
 async function readCommand(body) {
   if (!body) return null;
   const reader = body.getReader();
-  const bytes = new Uint8Array(2048);
+  // A returning phone can include 1,024 numeric topic IDs on entry.
+  const bytes = new Uint8Array(6144);
   let size = 0;
   try {
     for (;;) {

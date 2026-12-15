@@ -2,6 +2,12 @@
 
 [Play with friends](https://tripwire.mistystep.io) or [try both roles](https://tripwire.mistystep.io/?practice). Four to eight people play in one room, one phone each. No account or voice capture. Read the [rules](SPEC.md), [product brief](PRODUCT.md) and [design](DESIGN.md).
 
+## Predictions and repeat play
+
+Listen for a friend’s favorite phrase. Tap one of eight suggestions or write up to 36 characters. The host sees the extra answers after time runs out. The reveal names the predictors. In the first practice game, try writing “butterfly” on Wren’s turn.
+
+The live deck holds 1,024 topics. New rooms combine recent topic IDs from participating browsers. The dealer exhausts unseen topics first and favors a change of subject. Once everyone’s combined history covers the deck, the dealer draws among the oldest available topics. Clearing site data or using a different browser leaves the previous history behind. Practice has its own short scripts.
+
 ## Blurt
 
 [Meet the mouths](https://tripwire.mistystep.io/?cast). Tripwire opens in Blurt. Each player keeps one mouth, determined by their existing seat index. Tapping a mouth in the cast plays its own short synthesized sound. During a game every prediction has the same cue. No new room data is needed.
@@ -20,7 +26,7 @@ Use Node 24. Run `npm ci`, `npm test`, then `npm run dev`. Open separate browser
 
 The Worker routes a room code to a single SQLite Durable Object. [Parlor](vendor/parlor/UPSTREAM) owns name, code, seat, presence, host and match selection policies. A random key per room restores a seat on refresh. The server projects private views and enforces the deadline. The table settles speech. Rooms expire after four hours.
 
-Clients advertise support for five-second turns. Only a new game in which everyone supports the option enables it. Existing games, deadlines, keys and scores stay valid. The order of old deck entries is persistent. Append new prompts. The two-turn practice game runs locally with scripted friends and the same scoring function.
+Clients advertise support for five-second turns. Only a new game in which everyone supports the option enables it. Existing games, deadlines, keys and scores stay valid. The order of old deck entries is persistent. Append new prompts at the end of the entire deck. Blank lines divide topic families. Check the browser history limit and Worker body bound when expanding the deck. The two-turn practice game runs locally with scripted friends and the same scoring function.
 
 [Manaburn](public/manaburn/UPSTREAM) supplies the fonts, theme, studio mark, springs and tokens. [QR Code Generator](public/qr/UPSTREAM) encodes invite links locally. Each pinned source has an adjacent license. Sound is synthesized in the browser.
 

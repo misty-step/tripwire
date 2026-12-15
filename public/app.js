@@ -11,6 +11,7 @@ import {
 } from "./print.js";
 import { btn, cast, entry, esc, home, icon, rules, table } from "./views.js";
 import { rehearsal } from "./practice.js";
+import { cleanPick } from "./rules.js";
 import { blurt, muted, unlock, cue, toggle } from "./sound.js";
 
 const $ = (s) => document.querySelector(s);
@@ -19,6 +20,30 @@ const main = $("#main"),
 const params = new URLSearchParams(location.search);
 const initialCode = params.get("room")?.trim().toUpperCase() || "";
 const stored = (code) => "tripwire." + code;
+const topicsKey = "tripwire.topics";
+const historyLimit = 1024;
+function recentTopics() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(topicsKey));
+    if (Array.isArray(ids))
+      return ids
+        .filter((id) => Number.isInteger(id) && id >= 0 && id < historyLimit)
+        .slice(0, historyLimit);
+  } catch {}
+  return [];
+}
+function rememberTopic(id) {
+  const ids = recentTopics();
+  if (ids[0] === id) return;
+  try {
+    localStorage.setItem(
+      topicsKey,
+      JSON.stringify(
+        [id, ...ids.filter((i) => i !== id)].slice(0, historyLimit),
+      ),
+    );
+  } catch {}
+}
 const theme = createTheme();
 let key, state, practice, timer, messageTimer, frame, lastBeat, draft;
 let skew = 0,
@@ -175,7 +200,7 @@ function showEntry(join, code = "") {
     } catch {
       key = crypto.randomUUID();
     }
-    act(join ? "join" : "create", { name, code: c });
+    act(join ? "join" : "create", { name, code: c, recent: recentTopics() });
   };
   if (!initialCode)
     form
@@ -304,6 +329,8 @@ function accept(room) {
   const hash = JSON.stringify({ ...room, now: 0 });
   if (hash === signature) return;
   signature = hash;
+  if (room.topicId !== undefined && room.topicId !== state?.topicId)
+    rememberTopic(room.topicId);
   const changed =
     state?.phase !== room.phase ||
     state?.turn !== room.turn ||
@@ -324,7 +351,7 @@ function accept(room) {
   }
   if (changed || newHost) {
     if (changed) {
-      draft = { pick: undefined, heard: new Set(), other: 0 };
+      draft = { pick: undefined, text: "", heard: new Set(), other: 0 };
       lastBeat = undefined;
     }
     modal.close();
@@ -346,6 +373,13 @@ function accept(room) {
   else {
     main.classList.remove("enter");
     main.innerHTML = html;
+    if (previous.id === "write-in" && $("#write-in")) {
+      $("#write-in").focus({ preventScroll: true });
+      $("#write-in").setSelectionRange(
+        previous.selectionStart,
+        previous.selectionEnd,
+      );
+    }
     if (peek && $(".secret")) $(".secret").open = true;
     if (active) {
       const selector =
@@ -434,6 +468,28 @@ const confirmText = {
     "Reveal for zero",
   ],
 };
+main.addEventListener("input", (e) => {
+  if (e.target.id !== "write-in") return;
+  draft.text = e.target.value;
+  draft.pick = cleanPick(draft.text) || undefined;
+  main
+    .querySelectorAll(".word")
+    .forEach((el) => el.setAttribute("aria-pressed", "false"));
+  e.target.closest("label").classList.toggle("chosen", !!draft.pick);
+  $("#pick-error").hidden = !draft.text.trim() || !!draft.pick;
+  $("[data-act=pick]").disabled = !draft.pick;
+});
+main.addEventListener("keydown", (e) => {
+  if (
+    e.target.id === "write-in" &&
+    e.key === "Enter" &&
+    !e.isComposing &&
+    !e.repeat
+  ) {
+    e.preventDefault();
+    $("[data-act=pick]").click();
+  }
+});
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-act]");
   if (!b || b.disabled) return;
@@ -476,6 +532,10 @@ document.addEventListener("click", (e) => {
   if (pending) return;
   if (action === "select") {
     draft.pick = i;
+    draft.text = "";
+    $("#write-in").value = "";
+    $("#pick-error").hidden = true;
+    $("#write-in").closest("label").classList.remove("chosen");
     main
       .querySelectorAll(".word")
       .forEach((el) => el.setAttribute("aria-pressed", String(el === b)));

@@ -1,6 +1,6 @@
 import { names as voices } from "./editions/mouths.js";
 import { look, seat, cover, locks, wordmark, gameURL, dial } from "./print.js";
-import { awards } from "./rules.js";
+import { awards, maxPick } from "./rules.js";
 
 const paths = {
   help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .45-1 1-1 2M12 17v.1"/>',
@@ -22,6 +22,7 @@ const paths = {
   copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/>',
   minus: '<path d="M5 12h14"/>',
   plus: '<path d="M5 12h14M12 5v14"/>',
+  pencil: '<path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Zm10-10 4 4"/>',
   crown: '<path d="M3 6l5 5 4-7 4 7 5-5-2 11H5zm3 14h12"/>',
 };
 export const icon = (name) =>
@@ -65,7 +66,7 @@ export const entry = (join, code) => `<form id="entry" class="stage">
 export const rules = `<h2 id="dialog-title">How to play</h2>
   <p>Gather 4–8 people with a phone each. Everyone speaks once. Most points wins. Ties share the win.</p>
   <ol class="rules">
-    <li><b>Predict in secret</b><p>Everyone except the speaker sees the topic. Choose one of eight words, then lock it in. Keep it quiet.</p></li>
+    <li><b>Predict in secret</b><p>Everyone except the speaker sees the topic. Tap a suggestion or write your own answer. Lock in one prediction and keep it quiet.</p></li>
     <li><b>Say three things</b><p>Start the clock to see your topic. Say three different answers in eight seconds. Any answer that fits counts. For a challenge, take five seconds and get a bonus point if you name all three.</p></li>
     <li><b>Steal a point</b><p>The host marks what the table heard. Each answer is worth one point to the speaker unless exactly one friend predicted it. That friend steals it. Matching picks cancel each other out.</p></li>
   </ol>
@@ -120,7 +121,7 @@ function grid(words, act, draft) {
 function judge(s, draft) {
   const count = draft.heard.size + draft.other;
   return `<h1>What counted?</h1><p class="topic">${esc(s.prompt)}</p>
-    <p>Tap the words you heard. Add any others below.</p>
+    <p>Tap what you heard${s.words.length > 8 ? ", including write-ins" : ""}. Add any others below.</p>
     ${grid(s.words, "heard", draft)}
     <div class="counter"><label for="extra">Off-list answers</label>${btn("less", icon("minus"), "outline", 'aria-label="Remove off-list answer"')}
       <output id="extra">${draft.other}</output>${btn("more", icon("plus"), "outline", 'aria-label="Add off-list answer"')}</div>
@@ -202,7 +203,7 @@ export function table(s, draft, style = look) {
   const secret =
     !words || pick === undefined
       ? ""
-      : `<details class="secret"><summary><span>Check my pick</span><span>Hide my pick</span></summary><strong>${esc(words[pick])}</strong></details>`;
+      : `<details class="secret"><summary><span>Check my pick</span><span>Hide my pick</span></summary><strong dir="auto">${esc(words[pick])}</strong></details>`;
   const speed =
     s.seconds === 5 ? "Five seconds · +1 for all three" : "Eight seconds";
   const controls =
@@ -252,8 +253,15 @@ export function table(s, draft, style = look) {
       return stage(`${status}${lockLine(listeners)}<h1>Pick <em>sealed.</em></h1>
       <p>Keep your pick quiet. Wait for ${name(speaker)} to start.</p>${seats}${secret}`);
     return stage(`${status}${title}
-      <p>What will ${name(speaker)} say? Pick one in secret.</p>
+      <p>What will ${name(speaker)} say? Pick in secret.</p>
       ${grid(words, "select", draft)}
+      ${
+        s.preview
+          ? ""
+          : `<label class="write-in ${typeof draft.pick === "string" ? "chosen" : ""}">
+        ${icon("pencil")}<input id="write-in" type="text" aria-label="Write your own prediction" aria-describedby="pick-error" placeholder="Or write your own…" maxlength="${maxPick}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" value="${esc(draft.text ?? "")}">${icon("check")}</label>
+        <p class="note" id="pick-error" role="status" hidden>Use a word or phrase with letters or numbers, up to ${maxPick} characters.</p>`
+      }
       ${btn("pick", icon("lock") + "Lock in pick", "primary", draft.pick === undefined ? "disabled" : "")}
       <p class="note">Predict it alone to steal a point. Matching picks cancel.</p>${seats}`);
   }

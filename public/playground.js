@@ -193,6 +193,7 @@ function resetTurn() {
 // Use the actual game views and scoring. Only these four invented seats exist.
 function example(style) {
   const s = {
+    preview: true,
     lineup: [0, 1, 2, 3],
     host: 3,
     me: 1,

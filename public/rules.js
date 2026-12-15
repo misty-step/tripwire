@@ -1,3 +1,50 @@
+export const maxPick = 36;
+export function cleanPick(text) {
+  if (typeof text !== "string" || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(text)) return "";
+  const word = text.normalize("NFKC").trim().replace(/\s+/gu, " ");
+  return word.length <= maxPick && /[\p{L}\p{N}]/u.test(word) ? word : "";
+}
+
+function key(word) {
+  return word
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[’']/gu, "")
+    .replace(/[\p{P}<>\s]+/gu, " ")
+    .trim();
+}
+
+// Match common English plurals in either direction. Do not stem arbitrary
+// words or fuzzy-match guesses with similar spellings.
+function plural(word) {
+  if (/[^aeiou]y$/.test(word)) return word.slice(0, -1) + "ies";
+  if (/(s|x|z|ch|sh|tomato|potato)$/.test(word)) return word + "es";
+  return word + "s";
+}
+export function sameAnswer(a, b) {
+  const x = key(a),
+    y = key(b);
+  return x === y || plural(x) === y || plural(y) === x;
+}
+
+// Keep the eight stable quick-pick IDs. Extra IDs depend only on the text,
+// never the order in which people locked in.
+export function ballot(quick, choices) {
+  const words = [...quick];
+  const picks = {};
+  const entries = Object.entries(choices).sort((a, b) =>
+    String(a[1]).localeCompare(String(b[1]), "en"),
+  );
+  for (const [id, choice] of entries) {
+    if (typeof choice === "number") picks[id] = choice;
+    else {
+      const i = words.findIndex((word) => sameAnswer(word, choice));
+      picks[id] = i < 0 ? words.push(choice) - 1 : i;
+    }
+  }
+  return { words, picks };
+}
+
 // Used by the authoritative table and by local rehearsal. One answer can
 // transfer just one point. The tempo bonus is independent of those transfers.
 export function settle(lineup, speaker, picks, heard, count, seconds) {

@@ -5,7 +5,7 @@ import {
   selectNextHost,
   isHostStale,
 } from "./vendor/parlor/core.ts";
-import { settle } from "./public/rules.js";
+import { ballot, cleanPick, settle } from "./public/rules.js";
 import { deck } from "./deck.js";
 
 export class RuleError extends Error {}
@@ -28,24 +28,65 @@ export function newRoom(code, now) {
     lineup: [],
   };
 }
+// Histories run newest first. Weave them at equal depth so a change of
+// host doesn't make any one phone the authority on what the group has seen.
+function remember(s, participants) {
+  const lists = [s.recent ?? []];
+  for (const player of participants) {
+    if (player.recent) lists.push(player.recent);
+    delete player.recent;
+  }
+  const seen = new Set();
+  const longest = Math.max(...lists.map((list) => list.length));
+  for (let i = 0; i < longest; i++)
+    for (const list of lists) if (i < list.length) seen.add(list[i]);
+  s.recent = [...seen];
+}
 function deal(s) {
-  if (!s.unused.length) s.unused = deck.map((_, i) => i);
+  // Preserve a legacy table's undealt cards, adding just the new entries.
+  const from = s.unused.length ? (s.deckSize ?? 64) : 0;
+  for (let i = from; i < deck.length; i++) s.unused.push(i);
+  s.deckSize = deck.length;
+  const seen = new Set(s.recent);
+  let pool = s.unused.filter((id) => !seen.has(id));
+  if (!pool.length) {
+    const available = new Set(s.unused);
+    pool = s.recent
+      .filter((id) => available.has(id))
+      .slice(-Math.ceil(deck.length / 8));
+  }
+  // Prefer a change of subject. Never trade an unseen topic for variety.
+  const previous = new Set(
+    (s.recent ?? []).slice(0, 3).map((id) => deck[id].family),
+  );
+  const varied = pool.filter((id) => !previous.has(deck[id].family));
+  if (varied.length) pool = varied;
   const random = crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-  s.card = s.unused.splice(Math.floor(random * s.unused.length), 1)[0];
+  s.card = pool[Math.floor(random * pool.length)];
+  s.unused.splice(s.unused.indexOf(s.card), 1);
+  s.recent = [s.card, ...(s.recent ?? []).filter((id) => id !== s.card)];
   s.seconds = 8;
   s.phase = "predict";
   s.picks = {};
   s.result = null;
   s.ends = 0;
 }
-export function score(lineup, speaker, picks, heard, count, seconds = 8) {
+export function score(
+  lineup,
+  speaker,
+  picks,
+  heard,
+  count,
+  seconds = 8,
+  size = 8,
+) {
   check(
     Number.isInteger(count) &&
       count >= 0 &&
       count <= 3 &&
       Array.isArray(heard) &&
       heard.length <= count &&
-      heard.every((w) => Number.isInteger(w) && w >= 0 && w < 8) &&
+      heard.every((w) => Number.isInteger(w) && w >= 0 && w < size) &&
       new Set(heard).size === heard.length,
     "Check which answers you heard.",
   );
@@ -80,6 +121,14 @@ export function move(s, token, cmd, now) {
       eligibleFromCycle: 1,
       score: 0,
     };
+    if (
+      Array.isArray(cmd.recent) &&
+      cmd.recent.length <= deck.length &&
+      cmd.recent.every(
+        (id) => Number.isInteger(id) && id >= 0 && id < deck.length,
+      )
+    )
+      actor.recent = cmd.recent;
     s.members.push(actor);
   }
   check(actor, "Join this room again.");
@@ -143,26 +192,33 @@ export function move(s, token, cmd, now) {
       check(lineup.ok, "Gather at least four connected players.");
       s.allowRush = lineup.value.every((m) => m.canRush);
       s.lineup = lineup.value.map((m) => m.seatIndex);
+      remember(s, lineup.value);
       for (const m of s.members) m.score = 0;
       s.cycle++;
       s.turn = 0;
       deal(s);
       break;
     }
-    case "pick":
+    case "pick": {
       check(
         s.phase === "predict" &&
           s.lineup.includes(me) &&
           me !== speaker &&
-          Number.isInteger(cmd.word) &&
-          cmd.word >= 0 &&
-          cmd.word < 8 &&
           s.picks[me] === undefined,
       );
-      s.picks[me] = cmd.word;
+      const word =
+        typeof cmd.word === "string" ? cleanPick(cmd.word) : cmd.word;
+      check(
+        typeof word === "string"
+          ? word
+          : Number.isInteger(word) && word >= 0 && word < 8,
+        "Choose a suggestion or write a short answer with letters or numbers.",
+      );
+      s.picks[me] = word;
       if (Object.keys(s.picks).length === s.lineup.length - 1)
         s.phase = "ready";
       break;
+    }
     case "close":
       host();
       check(s.phase === "predict" && Object.keys(s.picks).length > 0);
@@ -181,20 +237,23 @@ export function move(s, token, cmd, now) {
       s.result = { ...score(s.lineup, speaker, s.picks, [], 0), skipped: true };
       s.phase = "reveal";
       break;
-    case "score":
+    case "score": {
       host();
       check(s.phase === "judge");
+      const { words, picks } = ballot(deck[s.card].words, s.picks);
       s.result = score(
         s.lineup,
         speaker,
-        s.picks,
+        picks,
         cmd.heard,
         cmd.count,
         s.seconds,
+        words.length,
       );
       for (const m of s.members) m.score += s.result.delta[m.seatIndex] ?? 0;
       s.phase = "reveal";
       break;
+    }
     case "next":
       host();
       check(s.phase === "reveal");
@@ -216,8 +275,17 @@ function view(s, me, now) {
     ["predict", "ready"].includes(s.phase) &&
     s.lineup.includes(me) &&
     me !== speaker;
-  const showMenu =
-    guessing || s.phase === "reveal" || (s.phase === "judge" && s.host === me);
+  const full = s.phase === "reveal" || (s.phase === "judge" && s.host === me);
+  const mine = s.picks?.[me];
+  // Resolve only my own answer until judging. Even the spelling or index of
+  // another player's matching write-in could otherwise give a collision away.
+  const menu =
+    full || guessing
+      ? ballot(
+          deck[s.card].words,
+          full ? s.picks : mine === undefined ? {} : { [me]: mine },
+        )
+      : undefined;
   return {
     me,
     now,
@@ -235,11 +303,12 @@ function view(s, me, now) {
       locked: s.picks?.[m.seatIndex] !== undefined,
     })),
     prompt: open || guessing ? deck[s.card].prompt : undefined,
-    words: showMenu ? deck[s.card].words : undefined,
-    pick: s.picks?.[me],
+    topicId: open || guessing ? s.card : undefined,
+    words: menu?.words,
+    pick: menu?.picks[me],
     ends: s.ends,
     seconds: s.seconds ?? 8,
     allowRush: !!s.allowRush,
-    ...(s.phase === "reveal" ? { picks: s.picks, result: s.result } : {}),
+    ...(s.phase === "reveal" ? { picks: menu.picks, result: s.result } : {}),
   };
 }

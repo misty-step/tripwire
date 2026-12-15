@@ -1,4 +1,4 @@
-import { settle } from "./rules.js";
+import { ballot, sameAnswer, settle } from "./rules.js";
 
 // A local two-turn lesson. The other players' choices are fixed before the
 // player sees anything. The second speaker's answers appear on the beat.
@@ -12,7 +12,7 @@ const cards = [
     "Things that fly",
     "plane,bee,bat,bird,kite,balloon,rocket,fly",
     { 2: 3, 3: 4 },
-    [3, 0, 1],
+    ["bird", "plane", "butterfly"],
   ],
   [
     "Things in a pocket",
@@ -23,7 +23,7 @@ const cards = [
     "Things at a party",
     "cake,balloons,guests,music,snacks,presents,drinks,candles",
     { 2: 0, 3: 1 },
-    [0, 3, 6],
+    ["cake", "music", "dancing"],
   ],
 ];
 
@@ -52,14 +52,21 @@ export function rehearsal(render) {
     show("reveal");
   };
   function speak(seconds) {
-    open();
+    if (!s.turn) open();
     s.seconds = seconds;
     s.ends = Date.now() + seconds * 1000;
-    if (s.turn) s.script = card()[3].map((i) => s.words[i]);
+    if (s.turn) s.script = card()[3];
     show("talk");
     later(() => {
       show("judge");
-      if (s.turn) later(() => reveal(card()[3], 3), 1800);
+      if (s.turn) {
+        const heard = s.script
+          .map((answer) =>
+            s.words.findIndex((word) => sameAnswer(word, answer)),
+          )
+          .filter((i) => i >= 0);
+        later(() => reveal(heard, 3), 1800);
+      }
     }, seconds * 1000);
   }
   function begin() {
@@ -106,7 +113,9 @@ export function rehearsal(render) {
       show("predict");
     }
     if (type === "pick") {
-      s.pick = data.word;
+      const menu = ballot(s.words, { 0: data.word });
+      s.words = menu.words;
+      s.pick = menu.picks[0];
       s.people[0].locked = true;
       show("ready");
       later(() => speak(8), 1800);

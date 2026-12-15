@@ -558,6 +558,56 @@ input::placeholder {
   font-size: 18px;
   gap: 5px;
 }
+.word span,
+.secret strong,
+.award b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+.write-in {
+  display: flex;
+  position: relative;
+  align-items: center;
+  margin-top: -6px;
+}
+.write-in .icon {
+  position: absolute;
+  left: 15px;
+  pointer-events: none;
+}
+.write-in .icon:last-child {
+  left: auto;
+  right: 15px;
+  visibility: hidden;
+  stroke-width: 3;
+}
+.write-in.chosen .icon:last-child {
+  visibility: visible;
+}
+.write-in input {
+  padding: 12px 44px;
+  font-weight: 500;
+}
+.write-in input::placeholder {
+  opacity: 1;
+}
+.write-in.chosen,
+.write-in.chosen input {
+  color: var(--paper);
+}
+.write-in.chosen input {
+  background-color: var(--ink);
+}
+.comic .write-in.chosen,
+.comic .write-in.chosen input {
+  color: var(--key);
+}
+.comic .write-in.chosen input {
+  background-color: var(--pop);
+  border-color: var(--key);
+  --shadow: var(--key);
+}
 .word .icon {
   display: none;
   width: 18px;

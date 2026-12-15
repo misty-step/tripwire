@@ -1,6 +1,9 @@
-// One category and eight private candidates. A speaker can always go off-list.
-export const deck =
-  `What goes in a beach bag?|towel,sunscreen,sandals,hat,book,water,sunglasses,snacks
+import everyday from "./topics/everyday.js";
+import outside from "./topics/outside.js";
+import people from "./topics/people.js";
+
+// Position is the permanent ID in active games and phone histories. Append only.
+const original = `What goes in a beach bag?|towel,sunscreen,sandals,hat,book,water,sunglasses,snacks
 Things in a junk drawer|batteries,tape,key,pen,scissors,charger,rubber band,coin
 Things at a wedding|flowers,cake,ring,music,vows,toast,dancing,photographer
 Things a dog steals|sock,shoe,sandwich,ball,bone,toy,blanket,attention
@@ -63,9 +66,15 @@ Things a dragon guards|gold,treasure,princess,eggs,castle,cave,jewels,bridge
 Things that ruin a picnic|rain,ants,bees,wind,birds,bugs,dog,heat
 Things you whisper|secret,gossip,password,name,love,surprise,sorry,rumor
 Things worth queuing for|food,tickets,concert,coffee,ride,ice cream,toilet,free stuff
-Things you should never microwave|metal,foil,egg,phone,fork,spoon,plastic,grapes`
-    .split("\n")
-    .map((line) => {
+Things you should never microwave|metal,foil,egg,phone,fork,spoon,plastic,grapes`;
+
+// Blank lines group related topics for variety, without changing their IDs.
+export const deck = [original, everyday, outside, people]
+  .join("\n\n")
+  .split("\n\n")
+  .flatMap((section, family) =>
+    section.split("\n").map((line) => {
       const [prompt, words] = line.split("|");
-      return { prompt, words: words.split(",") };
-    });
+      return { prompt, words: words.split(","), family };
+    }),
+  );
