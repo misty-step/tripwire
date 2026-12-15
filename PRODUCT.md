@@ -24,6 +24,12 @@ Give an inside joke the same chance to score as the obvious answer. Deal from a 
 
 Let the host count different expressions as one spoken answer, even when the suggestions miss a local phrase or an inside joke. Offer likely matches quickly and cheaply. A suggestion is always optional. Keep judging usable immediately, protect private picks and let the table settle the call.
 
+## One thumb, one phone
+
+> optimize this for mobile. share sheets and pwa and favicon and logo for when it's saved to an ios home screen etc
+
+Make Tripwire feel at home beside other games on a phone. Share a room through the phone’s share sheet, with a copyable invitation wherever sharing is unavailable. Keep private picks and seat credentials out of shares and caches. A Home Screen launch opens the game with a recognizable Blurt icon and a way back to a current seat. Let people rehearse even without a signal. Multiplayer still needs a connection.
+
 ## A visual identity for this game
 
 > Give me a sort of design playground of a bunch of different ways that we could apply Manaburn, or use Manaburn as inspiration for some kind of aesthetic that feels native to Tripwire, that really feels like it expresses this game.

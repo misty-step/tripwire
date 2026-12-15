@@ -13,3 +13,9 @@ Keep the ordinary tap-to-mark path. Offer “Same answer?” where the host mark
 Sound the wire. A soft wooden contact on press, a pitched pluck when a choice seats, a paired call on handoff, a short measured warning near zero, a definite cut and a resolving chord. Leave space for speech. Keep picks acoustically identical. The speaker carries the audible countdown. Mute in one tap, remember it, and give each cue a visual equivalent. Give moving parts weight and a short spring back. Keep the same hierarchy and immediate state changes with reduced motion.
 
 Check phones at 320 and 390 pixels, a wide table, long names, a full roster and a full game with real server time. Watch what happens to a selected word during a poll, a host change during scoring, a refresh mid-clock, a dead heat and a rematch.
+
+## On a phone
+
+Let the mouth fill the app icon. Use an opaque, edge-to-edge comic print with space for system masks, a readable tiny favicon and a matching link preview. Keep invites, the room code and QR easy to find. Share and copy should work independently. Quietly offer installation and platform guidance where helpful. Keep the first screen about playing.
+
+Honor cutouts, the Home indicator, landscape and small screens. Keep the timer, current answer, share controls and main actions legible and reachable with a thumb. Handle the keyboard, changing browser bars and interrupted connections. Restore live time from the server after backgrounding. Support system themes and reduced motion.

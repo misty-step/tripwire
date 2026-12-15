@@ -10,3 +10,5 @@ Four to eight people join a Parlor room on their own phones. A host shares a lin
 Deal fresh topics across rematches and new rooms, using the returning devices’ recent topic history while fresh choices remain. Keep topic IDs as private as topics. Clearing site data clears local history.
 
 Server time, private views, roster and scoring are authoritative. A room-scoped key restores the seat on refresh. A connected player can inherit host duties. Rooms expire after four hours. No audio is recorded. Practice uses simulated friends and never touches a live table.
+
+Installations launch at the game home. Shared invitations contain a room code and optional design, never a seat key. A returning device may choose to resume a saved seat. Closing a share sheet changes nothing. Cached assets allow offline rehearsal after a successful online visit. Room actions, roster, scores and predictions stay out of the offline cache. Only the server can accept multiplayer actions.
