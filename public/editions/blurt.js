@@ -1,3 +1,6 @@
+import { mouths } from "./mouths.js";
+import { blurtMark } from "./lettering.js";
+import { pageArt } from "./panels.js";
 // Crooked contours and an offset second impression give the cutouts a little
 // registration error. Keep the enamel and the inside of the mouth on solid inks.
 const black = "#251926";
@@ -68,58 +71,13 @@ ${screen(386, 337, 9, 8, 9, black, 21)}
 <path fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" d="M73 285Q45 274 36 250M68 276 49 258M433 416Q406 442 361 444M446 414Q419 447 392 451"/>
 `;
 
-const mark = `<g transform="rotate(-12 32 32)" stroke="${black}" stroke-linejoin="round" stroke-width="2.4">
-<path fill="${red}" d="M2 22C14 19 19 8 31 15C44 7 53 22 62 22C54 28 57 53 35 54C15 54 17 35 2 22Z"/>
-<path fill="${black}" d="M10 24Q23 18 32 21Q42 18 55 25Q51 48 36 48T10 24Z"/>
-<path fill="${ivory}" d="M9 23Q20 18 32 20Q42 17 56 25L45 31 36 31 33 27 32 32 21 31Z"/>
-<path fill="${pink}" d="M23 40Q26 33 34 38Q43 33 47 41Q38 53 23 40Z"/></g>`;
-
-// Eight speech bubbles, eight reactions.
-const heads = [
-  "M32 4C51 3 62 15 60 30Q60 51 39 52L19 61 21 50Q4 46 4 29Q3 6 32 4Z",
-  "M3 20 13 17 13 4 25 11 36 2 40 11 56 6 53 19 62 24 54 32 60 45 47 46 44 57 34 51 22 62 21 52 6 51 11 38 2 33 9 28Z",
-  "M18 7H48Q58 7 58 19L60 38Q60 47 49 49L52 60 33 51H15Q5 51 5 39V20Q5 7 18 7Z",
-  "M15 47C-2 46 0 21 12 21C8 3 30 0 35 10C43 -1 62 14 54 24C68 31 57 52 45 47Q30 61 15 47ZM22 56a3 3 0 1 0 .1 0Z",
-  "M21 3 56 8 60 42 39 48 24 60 26 49 4 51 7 16Z",
-  "M8 7Q31 14 54 3Q49 24 61 41Q49 44 46 59L31 49Q23 45 3 51Q15 28 8 7Z",
-  "M9 18C18 -4 47 5 54 17Q65 30 52 44L58 59 42 51Q26 56 11 49C2 43 1 28 9 18Z",
-  "M5 27 6 13 24 8 26 3 39 9 55 7 59 23 55 47 42 51 38 61 29 51 14 54 8 42Z",
-];
-const faces = [
-  `<path d="M16 23q5 -8 10 0m10 0q5 -8 10 0"/><path fill="${ivory}" d="M16 30Q30 34 47 28Q34 55 16 30Z"/>`,
-  `<path d="m15 20 10 5 -10 4m31 -10 -10 5 10 4"/><ellipse cx="31" cy="38" rx="8" ry="7" fill="${black}"/>`,
-  `<path fill="${black}" d="M10 21H52L48 30 37 30 32 23 28 31H15Z"/><path d="M22 38Q33 44 42 35"/>`,
-  `<path d="M15 26Q21 31 27 25M35 25Q42 30 48 23M26 39Q30 34 37 39"/>`,
-  `<path fill="${ivory}" d="M13 22q6 -13 16 -1q-6 12 -16 1M34 20q9 -13 16 -1q-5 11 -16 1"/><path d="M22 19v5m21 -8v5M21 34l5 -2 5 4 5 -5 6 2"/>`,
-  `<path d="M18 22l7 7m-7 0 7 -7m12 0 7 7m0 -7 -7 7M23 36h18"/>`,
-  `<path d="M14 22l10 -4m13 -1 11 4M19 24v4m23 -4v4"/><ellipse cx="31" cy="37" rx="4" ry="6" fill="${ivory}"/>`,
-  `<path d="M16 24h10m13 -4v7M20 33h24q-7 19 -24 0Z" fill="${ivory}"/><path d="M30 34v6"/>`,
-];
-const avatars = faces.map(
-  (face, i) =>
-    `<g stroke="${black}" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.8">
-   <path fill="${[gold, pink, red, ivory, pink, gold, ivory, red][i]}" d="${heads[i]}"/>
-   <g fill="none" stroke-width="3.4">${face}</g></g>`,
-);
-
-const backdrop = `
-  <path fill="${gold}" opacity=".65" d="M0 0H225L85 44L284 221L69 113L110 243L0 183ZM1440 493L1250 756L1267 677L1068 900H1440Z"/>
-  <path fill="${pink}" opacity=".55" d="M0 492L168 748L151 665L400 900H0ZM1440 0H1040L1348 123L1206 105L1440 235Z"/>
-  <g opacity=".82">
-    ${screen(0, 805, 19, 8, 13, red, 9)}
-    ${screen(1440, 136, 15, 9, 14, red, 196)}
-    <path fill="${gold}" d="M0 658 122 779 61 678 268 900H207L93 756 122 819 0 732ZM1440 701 1283 860 1373 821 1305 900H1250L1316 862 1211 900 1440 641Z"/>
-  </g>
-  <path opacity=".35" fill="var(--ink)" d="M0 359 96 227 51 317 78 301 0 407ZM1440 536 1356 488 1415 505 1370 462 1440 504Z"/>
-`;
-
 export default {
   name: "Blurt",
   pitch: "Three answers burst out before you can take one back.",
   light: ["#fff0d3", "#261924", "#fa4138", "#ffcc35", "#ff94af"],
   dark: ["#221826", "#fff0da", "#ff5948", "#ffc83f", "#ffa1c3"],
-  mark,
+  mark: blurtMark,
   hero,
-  avatars,
-  backdrop,
+  avatars: mouths,
+  backdrop: pageArt,
 };

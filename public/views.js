@@ -1,3 +1,4 @@
+import { names as voices } from "./editions/mouths.js";
 import { look, seat, cover, locks, wordmark, gameURL, dial } from "./print.js";
 import { awards } from "./rules.js";
 
@@ -45,6 +46,13 @@ export const home = () => `<div class="cover">
   </div>
   ${cover(look)}
   </div>`;
+
+export const cast = (muted = false) => `<section class="troupe">
+  <h1>Meet the <em>mouths!</em></h1>
+  <p>One for each seat. <span id="voice-hint">${muted ? "Sound is off." : "Tap to hear them."}</span></p>
+  <div class="lineup">${voices.map((label, i) => btn("voice", seat(look, i) + `<span>${label}</span>`, "solo", `data-id="${i}" aria-label="Seat ${i + 1} · ${label}"`)).join("")}</div>
+  <a class="primary" href="${gameURL(look)}">Play Tripwire</a>
+  </section>`;
 
 export const entry = (join, code) => `<form id="entry" class="stage">
   <div class="eyebrow">${join ? "Join a room" : "Create a room"}</div>
@@ -189,7 +197,7 @@ export function table(s, draft, style = look) {
       ? "You spoke"
       : "You speak"
     : name(speaker) + (past ? " spoke" : " speaks");
-  const status = `<div class="eyebrow">${turnLabel} <i></i> <span>${role}</span></div>`;
+  const status = `<div class="eyebrow">${style.players === "blurt" && speaker !== undefined ? seat(style, speaker) : ""}${turnLabel} <i></i> <span>${role}</span></div>`;
   const seats = `<p class="seals" aria-live="polite">${icon("lock")} <span><span class="sealed-count">${locked}</span> of ${listeners.length} locked in</span></p>`;
   const secret =
     !words || pick === undefined

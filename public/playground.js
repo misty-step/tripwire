@@ -16,7 +16,7 @@ import {
   pluck,
 } from "./print.js";
 import { icon, table } from "./views.js";
-import { muted, unlock, cue, toggle } from "./sound.js";
+import { blurt, muted, unlock, cue, toggle } from "./sound.js";
 import { settle } from "./rules.js";
 
 const $ = (s) => document.querySelector(s);
@@ -228,10 +228,10 @@ function example(style) {
     <div class="mini-actions">${[8, 5].map((n) => btn("start", `Start · ${n}s`, seconds === n ? "primary" : "outline", `data-seconds="${n}"`)).join("")}</div></div>`;
   if (step === "players")
     return `<div class="cast">${names.map((name, i) => `<div>${seat(style, i)}${name}</div>`).join("")}</div>`;
-  return `<div class="front">${wordmark(style)}${btn("pluck", illustration(style), "art-button", describe("Pluck the wire"))}</div>`;
+  return `<div class="front">${wordmark(style)}${btn("pluck", illustration(style), "art-button", describe(style.art === "blurt" ? "Make the mouth laugh" : "Pluck the wire"))}</div>`;
 }
 function preview(style, other = false) {
-  return `<section class="board edition" style="${palette(style)}">
+  return `<section class="board edition ${style.art === "blurt" ? "comic" : ""}" style="${palette(style)}">
     ${background(style)}
     <div class="folio">${emblem(style)}${second ? chooser(other ? "second" : "first", code(style), other ? "Second design" : "First design", true) : `<span>${title(style)}</span>`}${heart(style)}</div>
     <div class="exhibit">${example(style)}</div>
@@ -396,7 +396,8 @@ main.onclick = async (e) => {
     return render();
   }
   if (action === "pluck") {
-    cue("pluck");
+    if (button.closest(".comic")) blurt(0);
+    else cue("pluck");
     pluck(button);
     return;
   }

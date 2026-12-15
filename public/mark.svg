@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#ece7db"/><g stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path stroke="#1b1a16" d="M6 22H18L28 7 39 30 48 18H58M6 42H16L27 29 38 56 49 42H58"/><path stroke="#d33d1b" d="M6 32H19L28 19 39 43 48 30H58"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="rotate(-13 32 32)" stroke-linejoin="round">
+    <path stroke="#fff8e1" stroke-width="6" fill="#fff8e1" d="M6 21C16 18 20 6 31 13C43 5 50 20 61 21C55 27 59 54 34 55C14 56 13 32 6 21Z"/>
+    <path stroke="#251926" stroke-width="3" fill="#fa4138" d="M6 21C16 18 20 6 31 13C43 5 50 20 61 21C55 27 59 54 34 55C14 56 13 32 6 21Z"/>
+    <path fill="#251926" d="M11 22Q21 14 31 17Q40 14 56 22C51 28 54 49 34 50C17 50 19 29 11 22Z"/>
+    <path fill="#fff8e1" d="M14 22Q22 16 31 19Q40 16 53 22L46 27 43 25 42 28 34 29 32 25 31 29 24 28 22 25 22 27Z"/>
+    <path fill="#ff94af" d="M22 41Q26 34 34 38Q43 32 48 41Q35 55 22 41Z"/>
+    <path fill="#fff8e1" d="M20 37Q26 45 34 44L35 46 36 44Q44 44 49 38Q45 48 35 48Q25 48 20 37Z M15 20Q23 11 28 14Z"/>
+  </g>
+</svg>

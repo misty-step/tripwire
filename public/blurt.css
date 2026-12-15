@@ -1,0 +1,617 @@
+/* Blurt. Large inked lettering is reserved for calls and short labels.
+   Keep the reading text and all numbers that get tallied in Plex. */
+@font-face {
+  font-family: Bangers;
+  src: url("/bangers/Bangers-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+.comic {
+  --display: Bangers, var(--mb-sans);
+  --key: #261726;
+  --enamel: #fff9e8;
+  --pop: #ffcd35;
+  --hot: light-dark(#bc281e, #ff806a);
+  --push: 4px;
+  --plate: light-dark(#fff9e8, #38293a);
+  --line: color-mix(in srgb, var(--ink) 33%, transparent);
+  --quiet: color-mix(in srgb, var(--ink) 86%, var(--paper));
+  --red: var(--hot);
+}
+.comic .logo,
+.comic :is(h1, h2),
+.comic .topic,
+.comic :is(.primary, .outline),
+.comic .solo span,
+.comic #clock,
+.comic .clock {
+  font-family: var(--display);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0.028em;
+}
+.comic .logo {
+  font-size: 32px;
+  letter-spacing: 0.018em;
+  gap: 6px;
+  line-height: 1;
+}
+.comic .logo .emblem {
+  width: 48px;
+  height: 48px;
+}
+.comic .toolbar .bare {
+  font-weight: 600;
+}
+.comic .studio {
+  font-family: var(--mb-sans);
+  font-size: 13px;
+  gap: 5px;
+}
+.comic .gallery-link {
+  font-weight: 600;
+}
+.comic .toolbar .icon {
+  stroke-width: 2.1;
+}
+.comic .facts {
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+.comic .pitch em {
+  font-weight: 600;
+}
+.comic .pitch h1 {
+  margin: 12px 0;
+  line-height: 0;
+}
+.comic .pitch p {
+  font-size: clamp(20px, 1.7vw, 30px);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.comic .actions {
+  margin-top: 30px;
+  gap: 17px;
+}
+.comic .practice {
+  font-weight: 600;
+}
+.comic .print .wobble,
+.solo .avatar {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.comic[data-view="home"] #scene,
+.comic[data-view="cast"] #scene {
+  opacity: 1;
+  mask-image: linear-gradient(
+    transparent 0%,
+    #0006 8%,
+    black 19%,
+    black 81%,
+    #0006 92%,
+    transparent
+  );
+}
+.comic:not([data-view="home"], [data-view="cast"]) #scene {
+  opacity: 0.91;
+  mask-image: linear-gradient(to right, #000 2%, transparent 24% 76%, #000 98%);
+}
+.comic :is(header, footer) {
+  isolation: isolate;
+}
+.comic :is(header, footer)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    var(--paper),
+    color-mix(in srgb, var(--paper) 90%, transparent) 66%,
+    transparent
+  );
+}
+.comic footer::before {
+  transform: rotate(180deg);
+}
+.comic :is(.outline, .primary),
+.comic .word,
+.comic input {
+  --shadow: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--plate);
+  box-shadow: var(--push) var(--push) 0 var(--shadow);
+}
+.comic :is(.primary, .outline) {
+  font-size: 23px;
+  line-height: 1.1;
+  padding: 12px 24px;
+  transition:
+    box-shadow 0.13s ease,
+    transform 0.26s var(--press),
+    background-color 0.16s;
+}
+.comic .primary {
+  background: var(--pop);
+  color: var(--key);
+  --shadow: var(--key);
+  border-color: var(--key);
+  box-shadow:
+    var(--push) var(--push) 0 var(--shadow),
+    0 0 0 1px var(--enamel);
+}
+.comic .actions button {
+  min-width: clamp(164px, 13.6vw, 226px);
+  min-height: 60px;
+  font-size: 25px;
+}
+.comic .primary:disabled {
+  opacity: 0.63;
+}
+.comic :is(.primary, .outline, .word):active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+.comic main .counter button {
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  --push: 2px;
+}
+.comic :is(input, .word) {
+  --push: 2px;
+}
+.comic .word {
+  font-weight: 600;
+  line-height: 1.18;
+  padding-inline: 9px;
+}
+.comic .word[aria-pressed="true"] {
+  background: var(--pop);
+  border-color: var(--key);
+  box-shadow:
+    0 0 0 1px var(--enamel),
+    inset 0 -4px 0 #ffa324;
+  transform: translate(2px, 2px);
+  color: var(--key);
+}
+.comic .word[aria-pressed="true"] .icon {
+  stroke-width: 3;
+}
+@media (hover: hover) {
+  .comic .primary:enabled:hover,
+  .comic a.primary:hover {
+    background: #ffe471;
+  }
+  .comic .outline:enabled:hover,
+  .comic a.outline:hover,
+  .comic .word:enabled[aria-pressed="false"]:hover {
+    background: light-dark(#ffe6af, #50364d);
+  }
+}
+.comic :is(.stage, dialog, .troupe) :is(h1, h2) {
+  line-height: 1.02;
+  letter-spacing: 0.02em;
+}
+.comic .stage h1 {
+  font-size: clamp(44px, 5vw, 67px);
+}
+.comic .stage.talk h1 {
+  font-size: clamp(50px, 6vw, 82px);
+}
+.comic .stage.reveal h1,
+.comic .stage.judge h1 {
+  font-size: clamp(39px, 4.4vw, 56px);
+}
+.comic :is(h1, h2) em {
+  font-style: normal;
+}
+.comic .stage :is(h1, .topic) {
+  text-wrap: balance;
+}
+.comic .stage .topic {
+  font-size: 27px;
+  line-height: 1.12;
+}
+.comic .stage .eyebrow {
+  align-self: center;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 13px;
+  letter-spacing: 0.055em;
+  color: var(--ink);
+}
+.comic .eyebrow .avatar {
+  width: 46px;
+  height: 46px;
+}
+.comic .eyebrow i {
+  background: var(--hot);
+}
+.comic .eyebrow span {
+  font-weight: 500;
+  color: var(--hot);
+}
+.comic .stage .locks:before {
+  border-bottom: 2px dashed var(--line);
+}
+.comic .locks {
+  margin: 4px auto 8px;
+}
+.comic .locks span {
+  flex-basis: 98px;
+}
+.comic .locks .avatar {
+  filter: drop-shadow(1px 2px 0 var(--key));
+}
+.comic .locks span:not(.taken)::after {
+  width: 24%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px dashed var(--ink);
+}
+.comic .stage.final .locks span {
+  flex-basis: 132px;
+}
+.comic .final .locks:before {
+  display: none;
+}
+.comic .stage .line .avatar {
+  width: 42px;
+  height: 42px;
+}
+.comic .line:first-child:has(> small),
+.comic .roster .line:first-child {
+  background: var(--ink);
+  color: var(--paper);
+  padding-inline: 10px;
+  border: 0;
+  font-weight: 600;
+}
+.comic .roster .line + .line,
+.comic .scores .line + .line {
+  padding-inline: 5px 10px;
+}
+.comic .line.award {
+  border-bottom-style: dashed;
+}
+.comic .award.steal div:last-child span,
+.comic .award.bonus div:last-child span {
+  color: var(--hot);
+  font-weight: 600;
+}
+.comic .delta {
+  font-weight: 500;
+}
+.comic .invite .outline {
+  min-height: 44px;
+  font: 600 15px var(--mb-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 8px 12px;
+  --push: 2px;
+}
+.comic .invite h1 {
+  font: 400 clamp(50px, 9vw, 84px)/1.1 var(--display);
+  letter-spacing: 0.06em;
+}
+.comic dialog {
+  border: 3px solid var(--ink);
+  box-shadow: 6px 7px 0 var(--ink);
+  border-radius: 7px;
+  background: var(--paper);
+}
+.comic dialog a:is(.primary, .bare, .outline) {
+  margin-top: 15px;
+  width: 100%;
+}
+.comic dialog h2 {
+  font-size: 44px;
+}
+.comic #message:not(:empty) {
+  font-weight: 600;
+  border-radius: 6px;
+}
+.comic #clock,
+.comic .clock {
+  font-size: 55cqw;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.comic #dial.over #clock,
+.comic .over .clock {
+  font: 400 27cqw/1 var(--display);
+}
+.comic #dial svg,
+.comic .dial svg {
+  overflow: visible;
+}
+.comic .troupe {
+  width: min(82vw, 1020px);
+  margin: auto;
+  text-align: center;
+  padding: 22px 0 34px;
+}
+.comic .troupe h1 {
+  font-size: clamp(47px, 5.55vw, 84px);
+  transform: rotate(-2deg);
+  width: fit-content;
+  margin: 0 auto 15px;
+}
+.troupe p {
+  font-size: 17px;
+  font-weight: 500;
+}
+.lineup {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 34px auto;
+  isolation: isolate;
+}
+.comic .solo {
+  overflow: clip;
+  --panel: #ffb9d1;
+  background:
+    radial-gradient(circle, #26162729 0.9px, transparent 1.2px) 0 0/6px 6px,
+    var(--panel);
+  position: relative;
+  isolation: isolate;
+  flex-direction: column;
+  border: 3px solid var(--key);
+  border-radius: 4px;
+  box-shadow:
+    4px 4px 0 var(--key),
+    0 0 0 1px var(--enamel);
+  padding: 5% 0 14%;
+}
+.comic .solo:nth-child(1),
+.comic .solo:nth-child(6) {
+  --panel: #ffd13f;
+}
+.comic .solo:nth-child(3),
+.comic .solo:nth-child(8) {
+  --panel: #51dcdb;
+}
+.comic .solo:nth-child(4),
+.comic .solo:nth-child(5) {
+  --panel: #ff8a54;
+}
+.solo::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  z-index: -1;
+  background: var(--enamel);
+  clip-path: polygon(
+    2% 32%,
+    25% 34%,
+    12% 13%,
+    40% 22%,
+    49% 0,
+    56% 25%,
+    82% 5%,
+    75% 27%,
+    100% 22%,
+    86% 44%,
+    100% 61%,
+    74% 61%,
+    95% 88%,
+    62% 72%,
+    55% 96%,
+    43% 77%,
+    15% 91%,
+    24% 69%,
+    0% 75%,
+    17% 50%
+  );
+}
+.solo:nth-child(even)::before {
+  transform: scaleX(-1) rotate(3deg);
+}
+.solo .avatar {
+  width: 76%;
+  height: auto;
+  filter: drop-shadow(2px 3px 0 var(--key));
+  overflow: visible;
+}
+.comic .solo span {
+  position: absolute;
+  bottom: 2%;
+  right: 5%;
+  color: var(--key);
+  transform: rotate(-5deg);
+  font-size: clamp(25px, 2.9vw, 43px);
+  letter-spacing: 0.055em;
+  -webkit-text-stroke: 0.16em var(--enamel);
+  paint-order: stroke fill;
+}
+.solo:nth-child(odd) span {
+  left: 5%;
+  right: auto;
+  transform: rotate(-8deg);
+}
+.comic .troupe .primary {
+  min-width: 215px;
+}
+@media (max-width: 960px) {
+  .comic .actions button {
+    min-width: 0;
+    font-size: 22px;
+    padding: 10px 22px;
+  }
+  .comic .pitch p {
+    font-size: 18px;
+  }
+  .comic .troupe {
+    width: 88vw;
+  }
+  .comic .lineup {
+    gap: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .comic .logo {
+    font-size: 24px;
+    gap: 4px;
+  }
+  .comic .logo .emblem {
+    display: block;
+    width: 35px;
+    height: 35px;
+  }
+  .comic .cover {
+    padding: 2px 0 12px;
+  }
+  .comic .pitch h1 {
+    width: min(82vw, 39svh, 390px);
+    margin: 0 0 8px;
+  }
+  .comic .pitch p {
+    font-size: clamp(17px, 4.5vw, 20px);
+  }
+  .comic .actions {
+    margin: 19px auto 10px;
+    gap: 14px;
+  }
+  .comic .actions button {
+    padding: 9px 4px;
+    min-height: 53px;
+    font-size: 22px;
+  }
+  .comic .print {
+    width: min(91%, 40svh, 430px);
+  }
+  .comic .facts {
+    letter-spacing: 0.025em;
+  }
+  .comic[data-view="home"] #scene {
+    mask-image: linear-gradient(
+      transparent 2%,
+      #0007 10%,
+      black 25%,
+      #0005 45%,
+      #0001 66%,
+      #0003 91%,
+      transparent
+    );
+  }
+  .comic:not([data-view="home"]) #scene {
+    mask-image: linear-gradient(90deg, black, transparent 10% 90%, black);
+    opacity: 0.47;
+  }
+  .comic .stage {
+    gap: 14px;
+  }
+  .comic .stage.talk h1 {
+    font-size: clamp(42px, 10.4vw, 64px);
+  }
+  .comic .stage .eyebrow {
+    font-size: 12px;
+  }
+  .comic .stage .eyebrow .avatar {
+    width: 39px;
+    height: 39px;
+  }
+  .comic .stage.judge:has(.grid),
+  .comic .stage.reveal {
+    gap: 11px;
+  }
+  .comic .troupe {
+    width: min(88vw, 460px);
+    padding: 12px 0 22px;
+  }
+  .comic .troupe h1 {
+    font-size: clamp(34px, 10.9vw, 58px);
+    margin-bottom: 9px;
+  }
+  .troupe p {
+    font-size: 15px;
+  }
+  .comic .lineup {
+    grid-template-columns: repeat(2, 1fr);
+    margin: 23px auto;
+  }
+  .comic .solo {
+    padding: 3px 0 13px;
+  }
+  .solo .avatar {
+    width: min(68%, 14svh);
+  }
+  .comic .solo span {
+    font-size: clamp(23px, 6.4vw, 30px);
+  }
+  .comic .stage.final .locks span {
+    flex-basis: 107px;
+  }
+}
+@media (max-width: 380px) {
+  .comic .logo {
+    font-size: 21px;
+  }
+  .comic .logo .emblem {
+    width: 30px;
+    height: 30px;
+  }
+  .comic #play {
+    padding-inline: 3px;
+  }
+  .comic .stage .eyebrow {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .comic .actions button {
+    font-size: 20px;
+  }
+  .comic .facts {
+    gap: 12px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .comic .print {
+    width: min(77vw, 32svh);
+  }
+  .comic .pitch h1 {
+    width: min(79vw, 36svh);
+  }
+  .comic .pitch p {
+    font-size: 16px;
+    margin-top: 10px;
+  }
+  .comic .actions {
+    margin: 13px auto 6px;
+  }
+  .comic .stage .eyebrow .avatar {
+    width: 33px;
+    height: 33px;
+  }
+  .comic .stage .line .avatar {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comic :is(.word, .outline, .primary):active:not(:disabled),
+  .comic .word[aria-pressed="true"] {
+    transform: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .comic .cover {
+    width: 84vw;
+  }
+  .comic .print {
+    width: 50%;
+    right: 0;
+  }
+  .comic .pitch p {
+    font-size: clamp(16px, 2.08vw, 18px);
+  }
+  .comic .actions button {
+    padding-inline: 16px;
+  }
+}

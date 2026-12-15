@@ -9,9 +9,9 @@ import {
   gameURL,
   editions,
 } from "./print.js";
-import { btn, entry, esc, home, icon, rules, table } from "./views.js";
+import { btn, cast, entry, esc, home, icon, rules, table } from "./views.js";
 import { rehearsal } from "./practice.js";
-import { muted, unlock, cue, toggle } from "./sound.js";
+import { blurt, muted, unlock, cue, toggle } from "./sound.js";
 
 const $ = (s) => document.querySelector(s);
 const main = $("#main"),
@@ -38,10 +38,15 @@ function control(el, label, svg) {
 }
 document.body.style.cssText = palette(look);
 document.body.classList.add("edition");
-$(".logo").innerHTML = emblem(look) + "Tripwire";
+const comic = look.art === "blurt";
+document.body.classList.toggle("comic", comic);
+$(".logo").innerHTML = emblem(look) + "<span>Tripwire</span>";
 $(".logo").href = gameURL(look);
 $("#scene").innerHTML = background(look);
-if (params.has("look"))
+if (comic && look.players === "blurt") {
+  $(".gallery-link").href = gameURL(look, "cast");
+  $(".gallery-link").textContent = "Meet the mouths";
+} else if (params.has("look"))
   $(".gallery-link").href = "/playground?look=" + code(look);
 const inviteURL = (code) => location.origin + gameURL(look, "room=" + code);
 function toolbar() {
@@ -50,6 +55,8 @@ function toolbar() {
     muted ? "Turn sound on" : "Mute sound",
     muted ? "silent" : "sound",
   );
+  const hint = $("#voice-hint");
+  if (hint) hint.textContent = muted ? "Sound is off." : "Tap to hear them.";
   const mode = theme.preference;
   const toggleTheme = $("#theme");
   if (toggleTheme) {
@@ -436,6 +443,24 @@ document.addEventListener("click", (e) => {
     modal.close();
     return;
   }
+  if (action === "voice" || (action === "pluck" && comic)) {
+    blurt(action === "voice" ? i : 0);
+    const part = b.querySelector(".wobble") || b.querySelector(".avatar");
+    if (part && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      part.getAnimations().forEach((a) => a.cancel());
+      part.animate(
+        [
+          { transform: "scale(1)" },
+          { transform: "scale(1.12,.8) rotate(-4deg)", offset: 0.16 },
+          { transform: "scale(.97,1.19) rotate(5deg)", offset: 0.38 },
+          { transform: "scale(1.07,.95) rotate(-2deg)", offset: 0.66 },
+          { transform: "scale(1)" },
+        ],
+        { duration: 400, easing: "ease-out" },
+      );
+    }
+    return;
+  }
   if (action === "pluck") {
     pluck(b);
     cue("pluck");
@@ -499,7 +524,10 @@ if (key) {
   go("entry", '<p role="status">Finding your seat…</p>');
   sync();
 } else if (initialCode) showEntry(true, initialCode);
-else if (params.has("practice")) {
+else if (params.has("cast") && comic && look.players === "blurt") {
+  go("cast", cast(muted));
+  $(".gallery-link").hidden = true;
+} else if (params.has("practice")) {
   practice = rehearsal(accept);
   practice.begin();
 } else if (params.has("create") || params.has("join"))

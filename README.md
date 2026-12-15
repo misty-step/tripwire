@@ -2,6 +2,12 @@
 
 [Play with friends](https://tripwire.mistystep.io) or [try both roles](https://tripwire.mistystep.io/?practice). Four to eight people play in one room, one phone each. No account or voice capture. Read the [rules](SPEC.md), [product brief](PRODUCT.md) and [design](DESIGN.md).
 
+## Blurt
+
+[Meet the mouths](https://tripwire.mistystep.io/?cast). Tripwire opens in Blurt. Each player keeps one mouth, determined by their existing seat index. Tapping a mouth in the cast plays its own short synthesized sound. During a game every prediction has the same cue. No new room data is needed.
+
+The custom title and characters are SVG. [Bangers by Vernon Adams](https://github.com/googlefonts/bangers) is served locally under the [SIL Open Font License](public/bangers/OFL.txt) for comic calls and short labels. Manaburn supplies the text faces, components, springs and theme system.
+
 ## Design playground
 
 [Explore eight editions](https://tripwire.mistystep.io/playground). Browse the artwork by part, compare two editions on the same turn, or combine the cover, logo, avatars, backdrop, palette and clock. Save a favorite on this device or share a link. Use **Try a turn** for a rehearsal or **Play with friends** to open the game in that design.

@@ -1,3 +1,4 @@
+import { blurtTitle } from "./editions/lettering.js";
 import wire from "./editions/wire.js";
 import blurt from "./editions/blurt.js";
 import cat from "./editions/cat.js";
@@ -22,11 +23,12 @@ export const editions = {
   whisper,
   orchestra,
 };
+export const defaultEdition = "blurt";
 export const ids = Object.keys(editions);
 export const parts = ["art", "logo", "players", "background", "color", "clock"];
 export function parseLook(value) {
   const fields = String(value || "").split(".");
-  const first = ids.includes(fields[0]) ? fields[0] : "wire";
+  const first = ids.includes(fields[0]) ? fields[0] : defaultEdition;
   return Object.fromEntries(
     parts.map((part, i) => [part, ids.includes(fields[i]) ? fields[i] : first]),
   );
@@ -43,7 +45,7 @@ export const look = parseLook(
 );
 export function gameURL(style, action = "") {
   const value = code(style);
-  const query = [action, value !== "wire" ? "look=" + value : ""]
+  const query = [action, value !== defaultEdition ? "look=" + value : ""]
     .filter(Boolean)
     .join("&");
   return "/" + (query ? "?" + query : "");
@@ -70,7 +72,7 @@ export const seat = (style, id) =>
 export const illustration = (style) =>
   svg(editions[style.art].hero, "640 500", "illustration");
 export function cover(style) {
-  return `<button type="button" class="print" data-act="pluck" aria-label="Pluck the wire">${illustration(style)}</button>`;
+  return `<button type="button" class="print" data-act="pluck" aria-label="${style.art === "blurt" ? "Make the mouth laugh" : "Pluck the wire"}">${illustration(style)}</button>`;
 }
 
 const letters = (text, attrs = "", size = 140, width = 382, x = 9, y = 125) =>
@@ -80,22 +82,7 @@ export function wordmark(style) {
   const bold = 'font-family="var(--mb-sans)" font-weight="600"';
   const designs = {
     wire: letters("Tripwire", 'letter-spacing="-6"', 151, 388, 5, 119),
-    blurt: `<g transform="rotate(-4 200 92) skewX(-5)">${[
-      ["ink", 6],
-      ["b", 3],
-      ["a", 0],
-    ]
-      .map(([color, y]) =>
-        letters(
-          "TRIPWIRE",
-          `${bold} fill="var(--${color})" stroke="var(--ink)" stroke-width="4" paint-order="stroke" letter-spacing="-8"`,
-          125,
-          365,
-          22,
-          128 + y,
-        ),
-      )
-      .join("")}</g>`,
+    blurt: blurtTitle,
     deck: `<path d="M10 45Q200-10 390 45Q200 0 10 45M10 121Q200 164 390 121Q200 174 10 121" fill="var(--a)"/>${letters("TRIPWIRE", 'letter-spacing="3"', 98, 374, 13, 115)}`,
     relay:
       letters(
@@ -165,9 +152,9 @@ export function dial(seconds, style, attr = "id") {
         `<path d="M0 -90v-${i % 6 === 0 ? 16 : 6}" stroke="currentColor" stroke-width="2"/>`,
     ),
     blurt: repeat(
-      15,
+      16,
       (i) =>
-        `<path fill="var(--${i % 2 ? "a" : "b"})" d="M-23-71-8-109 16-79Z"/>`,
+        `<path fill="var(--${i % 2 ? "a" : "b"})" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" d="M-23-71-8-${i % 2 ? 99 : 108} 16-77Z"/>`,
     ),
     deck: repeat(
       16,
