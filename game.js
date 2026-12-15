@@ -5,7 +5,7 @@ import {
   selectNextHost,
   isHostStale,
 } from "./vendor/parlor/core.ts";
-import { ballot, cleanPick, settle } from "./public/rules.js";
+import { ballot, cleanPick, combine, settle } from "./public/rules.js";
 import { deck } from "./deck.js";
 
 export class RuleError extends Error {}
@@ -68,8 +68,26 @@ function deal(s) {
   s.seconds = 8;
   s.phase = "predict";
   s.picks = {};
+  delete s.suggestions;
   s.result = null;
   s.ends = 0;
+}
+function checkGroups(groups, size, heard) {
+  const error = "Check which words count together.";
+  check(
+    Array.isArray(groups) && groups.length <= size / 2 && Array.isArray(heard),
+    error,
+  );
+  const seen = new Set();
+  for (const group of groups) {
+    check(Array.isArray(group) && group.length >= 2, error);
+    for (const i of group) {
+      check(Number.isInteger(i) && i >= 0 && i < size && !seen.has(i), error);
+      seen.add(i);
+      // A client cannot report both halves as two answers or get a bonus for them.
+      check(i === group[0] || !heard.includes(i), error);
+    }
+  }
 }
 export function score(
   lineup,
@@ -174,6 +192,7 @@ export function move(s, token, cmd, now) {
       s.lineup = [];
       s.turn = 0;
       s.picks = {};
+      delete s.suggestions;
       s.ends = 0;
       s.result = null;
       for (const m of s.members) m.score = 0;
@@ -240,7 +259,10 @@ export function move(s, token, cmd, now) {
     case "score": {
       host();
       check(s.phase === "judge");
-      const { words, picks } = ballot(deck[s.card].words, s.picks);
+      const menu = ballot(deck[s.card].words, s.picks);
+      const groups = cmd.groups ?? [];
+      checkGroups(groups, menu.words.length, cmd.heard);
+      const { words, picks } = combine(menu, groups);
       s.result = score(
         s.lineup,
         speaker,
@@ -250,6 +272,7 @@ export function move(s, token, cmd, now) {
         s.seconds,
         words.length,
       );
+      if (groups.length) s.result.groups = groups;
       for (const m of s.members) m.score += s.result.delta[m.seatIndex] ?? 0;
       s.phase = "reveal";
       break;
@@ -279,13 +302,14 @@ function view(s, me, now) {
   const mine = s.picks?.[me];
   // Resolve only my own answer until judging. Even the spelling or index of
   // another player's matching write-in could otherwise give a collision away.
-  const menu =
+  const raw =
     full || guessing
       ? ballot(
           deck[s.card].words,
           full ? s.picks : mine === undefined ? {} : { [me]: mine },
         )
       : undefined;
+  const menu = s.phase === "reveal" ? combine(raw, s.result.groups) : raw;
   return {
     me,
     now,
@@ -305,6 +329,9 @@ function view(s, me, now) {
     prompt: open || guessing ? deck[s.card].prompt : undefined,
     topicId: open || guessing ? s.card : undefined,
     words: menu?.words,
+    ...(s.phase === "judge" && s.host === me && s.suggestions?.length
+      ? { suggestions: s.suggestions }
+      : {}),
     pick: menu?.picks[me],
     ends: s.ends,
     seconds: s.seconds ?? 8,

@@ -1,12 +1,12 @@
-import { ballot, sameAnswer, settle } from "./rules.js";
+import { ballot, combine, sameAnswer, settle } from "./rules.js";
 
 // A local two-turn lesson. The other players' choices are fixed before the
 // player sees anything. The second speaker's answers appear on the beat.
 const cards = [
   [
-    "Things that melt",
-    "ice,chocolate,cheese,butter,wax,snow,ice cream,plastic",
-    { 1: 0, 2: 0, 3: 1 },
+    "Things that come in pairs",
+    "shoes,socks,eyes,ears,gloves,twins,earrings,hands",
+    { 1: 0, 2: 8, 3: 1 },
   ],
   [
     "Things that fly",
@@ -44,10 +44,12 @@ export function rehearsal(render) {
     s.prompt = card()[0];
     s.words = card()[1].split(",");
   };
-  const reveal = (heard, count) => {
+  const reveal = (heard, count, groups = []) => {
     s.picks = { ...card()[2] };
     if (s.turn === 1) s.picks[0] = s.pick;
+    Object.assign(s, combine(s, groups));
     s.result = settle(s.lineup, s.turn, s.picks, heard, count, s.seconds);
+    s.result.groups = groups;
     s.people.forEach((p) => (p.score += s.result.delta[p.id]));
     show("reveal");
   };
@@ -58,6 +60,10 @@ export function rehearsal(render) {
     if (s.turn) s.script = card()[3];
     show("talk");
     later(() => {
+      if (pair === 0 && !s.turn) {
+        s.words.push("sneakers");
+        s.suggestions = [[0, 8]];
+      }
       show("judge");
       if (s.turn) {
         const heard = s.script
@@ -101,7 +107,7 @@ export function rehearsal(render) {
       begin();
     }
     if (type === "speak") speak(data.rush ? 5 : 8);
-    if (type === "score") reveal(data.heard, data.count);
+    if (type === "score") reveal(data.heard, data.count, data.groups);
     if (type === "next") {
       if (s.turn === 1) return show("final");
       s.turn = 1;
@@ -109,6 +115,7 @@ export function rehearsal(render) {
       s.people[1].locked = false;
       delete s.result;
       delete s.picks;
+      delete s.suggestions;
       open();
       show("predict");
     }

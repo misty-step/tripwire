@@ -1,6 +1,6 @@
 import { names as voices } from "./editions/mouths.js";
 import { look, seat, cover, locks, wordmark, gameURL, dial } from "./print.js";
-import { awards, maxPick } from "./rules.js";
+import { awards, combine, maxPick } from "./rules.js";
 
 const paths = {
   help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .45-1 1-1 2M12 17v.1"/>',
@@ -12,6 +12,7 @@ const paths = {
     '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m-14 0 1.5-1.5m11-11L19 5"/>',
   dark: '<path d="M20 14A9 9 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z"/>',
   check: '<path d="M4 12l5 5L20 6"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/>',
@@ -70,7 +71,8 @@ export const rules = `<h2 id="dialog-title">How to play</h2>
     <li><b>Say three things</b><p>Start the clock to see your topic. Say three different answers in eight seconds. Any answer that fits counts. For a challenge, take five seconds and get a bonus point if you name all three.</p></li>
     <li><b>Steal a point</b><p>The host marks what the table heard. Each answer is worth one point to the speaker unless exactly one friend predicted it. That friend steals it. Matching picks cancel each other out.</p></li>
   </ol>
-  <p class="example">If you say “ice” and only Kit picked it, Kit scores. If both Kit and Pip picked it, you score.</p>
+  <p class="example">The host can count “shoes” and “sneakers” as one answer. If Kit picked one and Pip picked the other, they cancel and the speaker scores.</p>
+  <p class="note">The game can use Cloudflare AI to suggest matches from the topic and words alone. The host decides.</p>
   ${btn("dismiss", "Got it")}<a class="credit" href="https://parlor.mistystep.io">Powered by Parlor</a>`;
 
 function lobby({ code, people, host, me }, name, style) {
@@ -106,23 +108,60 @@ function board(s, leaders, name, style) {
 }
 
 function grid(words, act, draft) {
-  return `<div class="grid">${words
-    .map((word, i) =>
-      btn(
+  const groups = draft.groups ?? [];
+  const labels = combine({ words, picks: {} }, groups).words;
+  return `<div class="grid">${labels
+    .map((word, i) => {
+      const group = groups.find((g) => g.includes(i));
+      if (group && i !== group[0]) return "";
+      const pressed =
+        act === "select"
+          ? draft.pick === i
+          : act === "choose"
+            ? false
+            : draft.heard.has(i);
+      const tile = btn(
         act,
-        `<span>${esc(word)}</span>${icon("check")}`,
+        `<span dir="auto">${esc(word)}</span>${icon("check")}`,
         "word",
-        `data-id="${i}" aria-pressed="${act === "select" ? draft.pick === i : draft.heard.has(i)}"`,
-      ),
-    )
+        `data-id="${i}" aria-pressed="${pressed}"`,
+      );
+      if (!group || act !== "heard") return tile;
+      return `<div class="joined">${tile}${btn("split", "Split", "bare", `data-id="${i}" aria-label="Split ${esc(word)}"`)}</div>`;
+    })
     .join("")}</div>`;
+}
+
+export function grouping(s, draft) {
+  return `<h2 id="dialog-title">Same answer?</h2>
+    <p>Choose two or more wordings for one answer you heard. Their predictions will count together.</p>
+    ${grid(s.words, "choose", draft)}
+    <div class="group-footer"><p id="effect" aria-live="polite">Select at least two.</p>
+    ${btn("combine", "Count as one", "primary", "disabled")}
+    ${btn("dismiss", "Cancel", "bare")}</div>`;
 }
 
 function judge(s, draft) {
   const count = draft.heard.size + draft.other;
+  const groups = draft.groups ?? [];
+  const folded = groups.flat();
+  const offers = (s.suggestions ?? [])
+    .map(([a, b], i) =>
+      folded.includes(a) || folded.includes(b)
+        ? ""
+        : `<div class="offer"><div><strong>Same answer?</strong>
+      <div><bdi>${esc(s.words[a])}</bdi> + <bdi>${esc(s.words[b])}</bdi></div></div>
+      ${btn("suggest", "Count as one", "outline", `data-id="${i}" aria-label="Count as one, ${esc(s.words[a])} and ${esc(s.words[b])}"`)}
+    </div>`,
+    )
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("");
   return `<h1>What counted?</h1><p class="topic">${esc(s.prompt)}</p>
-    <p>Tap what you heard${s.words.length > 8 ? ", including write-ins" : ""}. Add any others below.</p>
+    <p>Tap what you heard. Add any others below.</p>
+    ${offers}
     ${grid(s.words, "heard", draft)}
+    ${btn("group", icon("link") + "Group words", "bare group-link")}
     <div class="counter"><label for="extra">Off-list answers</label>${btn("less", icon("minus"), "outline", 'aria-label="Remove off-list answer"')}
       <output id="extra">${draft.other}</output>${btn("more", icon("plus"), "outline", 'aria-label="Add off-list answer"')}</div>
     <p id="tally" aria-live="polite">${count} of 3 answers</p>
@@ -159,7 +198,7 @@ function result(s, speaker, name) {
                   : kind === "miss"
                     ? "Not said"
                     : "Stolen";
-        return `<div class="line award ${kind}" style="--n:${i}"><div class="grow"><b>${label}</b>${ids?.length ? `<span>${ids.map(name).join(" & ")}</span>` : ""}</div>
+        return `<div class="line award ${kind}" style="--n:${i}"><div class="grow"><b>${label}</b>${s.result.groups?.some((g) => g[0] === word) ? "<span>Counted as one</span>" : ""}${ids?.length ? `<span>${ids.map(name).join(" & ")}</span>` : ""}</div>
         <div>${points ? `<b>${kind === "steal" ? name(ids[0]) : who} +${points}</b>` : ""}<span>${reason}</span></div></div>`;
       })
       .join("")}</div>`;

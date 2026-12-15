@@ -1,6 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
 import { newRoom, move, RuleError, check } from "./game.js";
+import { ballot } from "./public/rules.js";
+import { deck } from "./deck.js";
+import { candidates, reserve, suggest } from "./matches.js";
 
 async function readCommand(body) {
   if (!body) return null;
@@ -28,6 +31,9 @@ async function readCommand(body) {
 const reply = (data, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 export class Table extends DurableObject {
+  reserveComparisons(n) {
+    return reserve(this.ctx.storage.kv, Date.now(), n);
+  }
   async alarm() {
     const s = this.ctx.storage.kv.get("table");
     if (s && s.expires > Date.now()) await this.ctx.storage.setAlarm(s.expires);
@@ -40,7 +46,11 @@ export class Table extends DurableObject {
     if (s?.expires <= now) s = null;
     if (cmd.type === "create" && s) return { collision: true };
     try {
-      if (cmd.type !== "create" && cmd.type !== "join" && !s?.members.some((member) => member.playerId === token)) {
+      if (
+        cmd.type !== "create" &&
+        cmd.type !== "join" &&
+        !s?.members.some((member) => member.playerId === token)
+      ) {
         return { error: "Join this room again." };
       }
       if (!s) {
@@ -48,6 +58,20 @@ export class Table extends DurableObject {
         s = newRoom(code, now);
       }
       const result = move(s, token, cmd, now);
+      if (
+        cmd.type === "speak" &&
+        Object.values(s.picks).some((word) => typeof word === "string")
+      ) {
+        const card = deck[s.card];
+        const { words } = ballot(card.words, s.picks);
+        if (words.length > 8) {
+          const { instant, pending } = candidates(words);
+          s.suggestions = instant;
+          this.ctx.waitUntil(
+            suggest(this.env, db.kv, s, card.prompt, words, pending),
+          );
+        }
+      }
       if (s.members.length === 0) db.kv.delete("table");
       else {
         db.kv.put("table", s);
@@ -79,9 +103,11 @@ export default {
       !request.headers.get("content-type")?.startsWith("application/json")
     )
       return reply({ error: "Invalid request." }, 400);
-    const keyForLimit = "tripwire:" + (request.headers.get("CF-Connecting-IP") || "local");
+    const keyForLimit =
+      "tripwire:" + (request.headers.get("CF-Connecting-IP") || "local");
     const rate = await env.TRAFFIC.limit({ key: keyForLimit });
-    if (!rate.success) return reply({ error: "Too many requests. Please wait." }, 429);
+    if (!rate.success)
+      return reply({ error: "Too many requests. Please wait." }, 429);
     const cmd = await readCommand(request.body);
     if (
       !cmd ||

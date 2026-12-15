@@ -9,7 +9,17 @@ import {
   gameURL,
   editions,
 } from "./print.js";
-import { btn, cast, entry, esc, home, icon, rules, table } from "./views.js";
+import {
+  btn,
+  cast,
+  entry,
+  esc,
+  grouping,
+  home,
+  icon,
+  rules,
+  table,
+} from "./views.js";
 import { rehearsal } from "./practice.js";
 import { cleanPick } from "./rules.js";
 import { blurt, muted, unlock, cue, toggle } from "./sound.js";
@@ -351,7 +361,14 @@ function accept(room) {
   }
   if (changed || newHost) {
     if (changed) {
-      draft = { pick: undefined, text: "", heard: new Set(), other: 0 };
+      draft = {
+        pick: undefined,
+        text: "",
+        heard: new Set(),
+        other: 0,
+        groups: [],
+        prior: new Set(),
+      };
       lastBeat = undefined;
     }
     modal.close();
@@ -424,12 +441,55 @@ function tick() {
   }
   if (left > 0) frame = requestAnimationFrame(tick);
 }
+function afterGrouping(ids) {
+  return (
+    draft.heard.size +
+    draft.other +
+    1 -
+    ids.filter((i) => draft.heard.has(i)).length
+  );
+}
+function redrawJudge(focus) {
+  main.classList.remove("enter");
+  main.innerHTML = table(state, draft);
+  updateTally();
+  const word = main.querySelector(
+    '[data-act="heard"][data-id="' + focus + '"]',
+  );
+  word.focus({ preventScroll: true });
+  word.scrollIntoView({ block: "nearest" });
+}
+function groupWords(ids) {
+  if (ids.length < 2 || afterGrouping(ids) > 3) return;
+  for (const id of ids) {
+    if (draft.heard.has(id) && !draft.groups.some((g) => g[0] === id))
+      draft.prior.add(id);
+  }
+  const group = ids
+    .flatMap((i) => draft.groups.find((g) => g[0] === i) ?? [i])
+    .sort((a, b) => a - b);
+  draft.groups = draft.groups.filter((g) => !ids.includes(g[0]));
+  draft.groups.push(group);
+  for (const id of ids) draft.heard.delete(id);
+  draft.heard.add(group[0]);
+  modal.close();
+  redrawJudge(group[0]);
+  cue("lock");
+}
+function chosenWords() {
+  return [
+    ...modal.querySelectorAll("[data-act=choose][aria-pressed=true]"),
+  ].map((b) => Number(b.dataset.id));
+}
 function updateTally() {
   const count = draft.heard.size + draft.other;
   for (const b of main.querySelectorAll(".word")) {
     const marked = draft.heard.has(+b.dataset.id);
     b.setAttribute("aria-pressed", String(marked));
     b.disabled = !marked && count === 3;
+  }
+  for (const b of main.querySelectorAll("[data-act=suggest]")) {
+    b.disabled = afterGrouping(state.suggestions[Number(b.dataset.id)]) > 3;
   }
   $("[data-act=less]").disabled = !draft.other;
   $("[data-act=more]").disabled = count === 3;
@@ -530,6 +590,40 @@ document.addEventListener("click", (e) => {
   if (action === "invite") return copyLink();
   if (action === "controls") return hostControls();
   if (pending) return;
+  if (action === "group") return dialog(grouping(state, draft));
+  if (action === "choose") {
+    const enabled = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(enabled));
+    const ids = chosenWords(),
+      count = afterGrouping(ids);
+    $("#effect").textContent =
+      ids.length < 2
+        ? "Select at least two."
+        : count > 3
+          ? "Unmark an answer first."
+          : `${ids.length} selections → 1 answer · ${count} of 3 total`;
+    $("[data-act=combine]").disabled = ids.length < 2 || count > 3;
+    cue(enabled ? "select" : "lift");
+    return;
+  }
+  if (action === "combine") return groupWords(chosenWords());
+  if (action === "suggest") return groupWords(state.suggestions[i]);
+  if (action === "split") {
+    const group = draft.groups.find((g) => g[0] === i);
+    draft.groups = draft.groups.filter((g) => g[0] !== i);
+    const marked = draft.heard.delete(i);
+    for (const id of group) {
+      if (
+        draft.prior.delete(id) &&
+        marked &&
+        draft.heard.size + draft.other < 3
+      )
+        draft.heard.add(id);
+    }
+    redrawJudge(i);
+    cue("lift");
+    return;
+  }
   if (action === "select") {
     draft.pick = i;
     draft.text = "";
@@ -571,7 +665,11 @@ document.addEventListener("click", (e) => {
     return act("pick", { word: draft.pick });
   }
   if (action === "score")
-    return act("score", { count, heard: [...draft.heard] });
+    return act("score", {
+      count,
+      heard: [...draft.heard],
+      groups: draft.groups,
+    });
   if (action === "remove") return act("remove", { seat: i });
   if (action === "rush") return act("speak", { rush: true });
   act(action === "end" ? "reset" : action);

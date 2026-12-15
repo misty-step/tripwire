@@ -4,7 +4,15 @@
 
 ## Predictions and repeat play
 
-Listen for a friend’s favorite phrase. Tap one of eight suggestions or write up to 36 characters. The host sees the extra answers after time runs out. The reveal names the predictors. In the first practice game, try writing “butterfly” on Wren’s turn.
+Listen for a friend’s favorite phrase. Tap one of eight suggestions or write up to 36 characters. The host sees the extra answers after time runs out. The reveal names the predictors. In the first practice game, count “shoes” and “sneakers” together on your turn. Then try writing “butterfly” on Wren’s turn.
+
+## The host’s ruling
+
+Choose **Count as one** to mark a suggested pair, or **Group words** to choose any two or more wordings. **Split** separates them again before reveal. Grouping combines the predictors and counts the spoken answer once. Server validation rejects overlapping or invalid groups and multiple marks for a single group. The host’s unsubmitted marks live on their screen.
+
+Common equivalents come from 240 groups in `aliases.js`. During the clock an uncovered write-in can trigger one background batch of up to 32 comparisons with Cloudflare Clef 2. It receives the topic and an unlabeled menu of answers, without seat names, room codes, scores or vote counts. The model never marks a word. Only the judging host receives suggestions. When the call fails, finishes too late or exhausts the shared limit of 8,000 comparisons per UTC month, built-in suggestions and manual rulings remain available. One reserved Durable Object keeps the month and comparison count. It receives no player content.
+
+A threshold of 0.86 was selected on 40 labeled pairs. A separate 20-pair check caught eight of ten positives and suggested zero of ten negatives. This was an editorial test of the target pairs in a wider ballot. It does not measure agreement among real players.
 
 The live deck holds 1,024 topics. New rooms combine recent topic IDs from participating browsers. The dealer exhausts unseen topics first and favors a change of subject. Once everyone’s combined history covers the deck, the dealer draws among the oldest available topics. Clearing site data or using a different browser leaves the previous history behind. Practice has its own short scripts.
 
@@ -22,7 +30,7 @@ Each edition in `public/editions/` defines original SVG artwork and two palettes
 
 ## Development
 
-Use Node 24. Run `npm ci`, `npm test`, then `npm run dev`. Open separate browser profiles for different seats. Check the revision at `/api/health`.
+Use Node 24. Run `npm ci`, `npm test`, then `npm run dev -- --local` for offline judging. Omit `--local` only for an authorized live model check. Open separate browser profiles for different seats. Check the revision at `/api/health`.
 
 The Worker routes a room code to a single SQLite Durable Object. [Parlor](vendor/parlor/UPSTREAM) owns name, code, seat, presence, host and match selection policies. A random key per room restores a seat on refresh. The server projects private views and enforces the deadline. The table settles speech. Rooms expire after four hours.
 

@@ -6,6 +6,7 @@
   "preview_urls": false,
   "routes":[{"pattern":"tripwire.mistystep.io","custom_domain":true}],
   "assets":{"directory":"public"},
+  "ai":{"binding":"AI"},
   "durable_objects":{"bindings":[{"name":"ROOMS","class_name":"Table"}]},
   "migrations":[{"tag":"v1","new_sqlite_classes":["Table"]}],
   "observability":{"enabled":true},

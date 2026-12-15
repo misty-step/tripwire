@@ -5,7 +5,7 @@ export function cleanPick(text) {
   return word.length <= maxPick && /[\p{L}\p{N}]/u.test(word) ? word : "";
 }
 
-function key(word) {
+export function key(word) {
   return word
     .normalize("NFKC")
     .toLowerCase()
@@ -16,7 +16,7 @@ function key(word) {
 
 // Match common English plurals in either direction. Do not stem arbitrary
 // words or fuzzy-match guesses with similar spellings.
-function plural(word) {
+export function plural(word) {
   if (/[^aeiou]y$/.test(word)) return word.slice(0, -1) + "ies";
   if (/(s|x|z|ch|sh|tomato|potato)$/.test(word)) return word + "es";
   return word + "s";
@@ -43,6 +43,19 @@ export function ballot(quick, choices) {
     }
   }
   return { words, picks };
+}
+
+// Keep IDs stable for marks already on the host's screen. Each group takes
+// the first ID as its representative, including for older reveal clients.
+export function combine({ words, picks }, groups = []) {
+  if (!groups.length) return { words, picks };
+  const labels = [...words],
+    ids = { ...picks };
+  for (const group of groups) {
+    labels[group[0]] = group.map((i) => words[i]).join(" / ");
+    for (const seat in ids) if (group.includes(ids[seat])) ids[seat] = group[0];
+  }
+  return { words: labels, picks: ids };
 }
 
 // Used by the authoritative table and by local rehearsal. One answer can
