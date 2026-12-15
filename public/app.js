@@ -1,5 +1,14 @@
 import { createTheme, THEME_MODES } from "./manaburn/src/theme.mjs";
-import { landscape, pluck } from "./print.js";
+import {
+  look,
+  code,
+  emblem,
+  pluck,
+  palette,
+  background,
+  gameURL,
+  editions,
+} from "./print.js";
 import { btn, entry, esc, home, icon, rules, table } from "./views.js";
 import { rehearsal } from "./practice.js";
 import { muted, unlock, cue, toggle } from "./sound.js";
@@ -27,28 +36,48 @@ function control(el, label, svg) {
   el.setAttribute("aria-label", label);
   el.innerHTML = icon(svg);
 }
+document.body.style.cssText = palette(look);
+document.body.classList.add("edition");
+$(".logo").innerHTML = emblem(look) + "Tripwire";
+$(".logo").href = gameURL(look);
+$("#scene").innerHTML = background(look);
+if (params.has("look"))
+  $(".gallery-link").href = "/playground?look=" + code(look);
+const inviteURL = (code) => location.origin + gameURL(look, "room=" + code);
 function toolbar() {
-  const mode = theme.preference;
-  const next = THEME_MODES[(THEME_MODES.indexOf(mode) + 1) % 3];
-  control($("#theme"), `Theme · ${mode}. Switch to ${next}`, mode);
   control(
     $("#sound"),
     muted ? "Turn sound on" : "Mute sound",
     muted ? "silent" : "sound",
   );
+  const mode = theme.preference;
+  const toggleTheme = $("#theme");
+  if (toggleTheme) {
+    const next = THEME_MODES[(THEME_MODES.indexOf(mode) + 1) % 3];
+    toggleTheme.innerHTML = icon(mode) + "Theme · " + mode;
+    toggleTheme.title = "Switch to " + next;
+    $("#audio-pref").innerHTML =
+      icon(muted ? "silent" : "sound") + (muted ? "Sound off" : "Sound on");
+  }
 }
 $("#help").insertAdjacentHTML("afterbegin", icon("help"));
 toolbar();
-const draw = () => landscape(theme.resolved === "dark");
-theme.subscribe(() => {
+theme.subscribe(toolbar);
+$("#settings").onclick = () => {
+  dialog(`<h2 id="dialog-title">Settings</h2>
+    <p>${code(look).includes(".") ? "Custom mix" : editions[look.art].name}${state && !practice ? "" : ` · <a href="/playground?look=${code(look)}">Design playground</a>`}</p>
+    <button id="theme" class="outline"></button>
+    <button id="audio-pref" class="outline"></button>
+    ${btn("dismiss", "Done")}`);
   toolbar();
-  draw();
-});
-new ResizeObserver(draw).observe($("#hills"));
-$("#theme").onclick = () => {
-  theme.set(THEME_MODES[(THEME_MODES.indexOf(theme.preference) + 1) % 3]);
-  say(`Theme · ${theme.preference}`);
-  cue("select");
+  $("#theme").onclick = () => {
+    theme.set(THEME_MODES[(THEME_MODES.indexOf(theme.preference) + 1) % 3]);
+    cue("select");
+  };
+  $("#audio-pref").onclick = () => {
+    toggle();
+    toolbar();
+  };
 };
 $("#sound").onclick = () => {
   toggle();
@@ -77,6 +106,11 @@ function dialog(content) {
   modal.scrollTop = 0;
 }
 $("#help").onclick = () => dialog(rules);
+$("#play").onclick = () =>
+  dialog(`<h2 id="dialog-title">Play Tripwire</h2>
+  <a class="primary" href="${gameURL(look, "create")}">Create room</a>
+  <a class="outline" href="${gameURL(look, "join")}">Join room</a>
+  <a class="bare" href="${gameURL(look, "practice")}">Try a practice round</a>`);
 modal.onclick = (e) => {
   if (e.target !== modal) return;
   const b = modal.getBoundingClientRect();
@@ -104,6 +138,8 @@ function hostControls() {
 }
 function go(view, html) {
   document.body.dataset.view = view;
+  $("#play").hidden = view === "table";
+  if (view === "table" && !practice) $(".logo").removeAttribute("href");
   main.classList.add("enter");
   main.innerHTML = html;
   main.focus({ preventScroll: true });
@@ -114,7 +150,7 @@ function showEntry(join, code = "") {
     practice.stop();
     practice = state = undefined;
     signature = "";
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", gameURL(look));
   }
   $("#room").hidden = true;
   go("entry", entry(join, code));
@@ -214,13 +250,13 @@ async function send(type, fields = {}) {
       try {
         localStorage.removeItem(stored(code));
       } catch {}
-      location.replace("/");
+      location.replace(gameURL(look));
       return;
     }
     if (!res.ok || !room) throw new Error("No table");
     skew = room.now - (start + Date.now()) / 2;
     if (!state) {
-      history.replaceState(null, "", "/?room=" + room.code);
+      history.replaceState(null, "", gameURL(look, "room=" + room.code));
       try {
         localStorage.setItem(stored(room.code), key);
       } catch {
@@ -247,7 +283,7 @@ async function qr(code) {
     try {
       const { default: generate } = await import("./qr/qrcode.mjs");
       const image = generate(0, "M");
-      image.addData(location.origin + "/?room=" + code);
+      image.addData(inviteURL(code));
       image.make();
       qrSVG = image.createSvgTag({ scalable: true });
       qrCode = code;
@@ -273,7 +309,7 @@ function accept(room) {
   if (!changed && !newHost && !justSealed && room.lineup.includes(room.me)) {
     if (["talk", "judge", "ready", "reveal"].includes(room.phase)) return;
     if (room.phase === "predict" && $("[data-act=pick]")) {
-      $("#sealed-count").textContent = room.people.filter(
+      $(".sealed-count").textContent = room.people.filter(
         (p) => p.locked,
       ).length;
       return;
@@ -363,16 +399,15 @@ function updateTally() {
 
 async function copyLink() {
   try {
-    await navigator.clipboard.writeText(
-      location.origin + "/?room=" + state.code,
-    );
+    await navigator.clipboard.writeText(inviteURL(state.code));
     say("Room link copied");
     cue("select");
   } catch {
     say("Share the address or room code " + state.code);
   }
 }
-$("#room").onclick = () => (practice ? location.assign("/") : copyLink());
+$("#room").onclick = () =>
+  practice ? location.assign(gameURL(look)) : copyLink();
 const confirmText = {
   skip: ["Skip this speaker?", "Nobody scores this turn.", "Skip turn"],
   close: [
@@ -406,7 +441,7 @@ document.addEventListener("click", (e) => {
     cue("pluck");
     return;
   }
-  if (action === "home") return location.replace("/");
+  if (action === "home") return location.replace(gameURL(look));
   if (action === "createForm" || action === "joinForm") {
     cue("wake");
     return showEntry(action === "joinForm");
@@ -467,4 +502,6 @@ if (key) {
 else if (params.has("practice")) {
   practice = rehearsal(accept);
   practice.begin();
-} else go("home", home());
+} else if (params.has("create") || params.has("join"))
+  showEntry(params.has("join"));
+else go("home", home());

@@ -26,26 +26,56 @@
     <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <canvas id="hills" aria-hidden="true"></canvas>
+    <div id="scene" aria-hidden="true"></div>
     <header>
-      <a href="https://mistystep.io" class="studio"
-        ><span class="mark"></span>Misty Step</a
-      >
-      <a href="/" class="logo"
-        ><img src="/mark.svg" alt="" width="32" height="32" />Tripwire</a
-      >
-      <div class="toolbar">
+      <a href="/" class="logo" aria-label="Tripwire home"></a>
+      <nav class="toolbar" aria-label="Game">
+        <button class="bare" id="play" aria-haspopup="dialog">
+          Play<svg width="13" height="8" viewBox="0 0 13 8" aria-hidden="true">
+            <path
+              d="m1 1 5.5 5.5L12 1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+          </svg>
+        </button>
         <button class="bare" id="room" hidden></button>
         <button class="bare" id="help" aria-label="How to play">
           <span>How to play</span>
         </button>
         <button class="bare" id="sound"></button>
-        <button class="bare" id="theme"></button>
-      </div>
+        <button
+          class="bare"
+          id="settings"
+          aria-label="Settings"
+          title="Settings"
+        >
+          <svg
+            class="icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
+            <circle cx="9" cy="7" r="3" />
+            <circle cx="15" cy="17" r="3" />
+          </svg>
+        </button>
+      </nav>
     </header>
     <main id="main" tabindex="-1">
       <noscript>Enable JavaScript to play Tripwire.</noscript>
     </main>
+    <footer>
+      <a class="studio" href="https://mistystep.io"
+        ><span class="mark"></span>Misty Step</a
+      >
+      <a class="gallery-link" href="/playground">Design playground</a>
+    </footer>
     <p role="status" id="message"></p>
     <dialog aria-labelledby="dialog-title"></dialog>
   </body>

@@ -1,13 +1,12 @@
 :root {
   --paper: var(--mb-canvas);
   --ink: var(--mb-ink);
-  --sun: var(--mb-accent);
+  --a: var(--mb-accent);
   --quiet: var(--mb-muted);
   --line: color-mix(in srgb, var(--ink) 19%, transparent);
   --soft: var(--mb-surface);
   --red: var(--mb-accent-text);
-  --feather: var(--mb-canvas);
-  --bird: var(--ink);
+  --bottom: 50px;
   --serif: var(--mb-display);
   --mono: var(--mb-mono);
   --press: cubic-bezier(0.2, 0.85, 0.22, 1.35);
@@ -171,7 +170,6 @@ main:focus {
   }
   .bare:hover,
   summary:hover,
-  .credit:hover,
   .logo:hover,
   .studio:hover {
     color: var(--red);
@@ -190,15 +188,14 @@ header {
   height: var(--top);
   padding: 0 var(--pad);
 }
-.studio,
 .logo {
   font: 400 31px/1 var(--serif);
   letter-spacing: -0.035em;
   gap: 8px;
 }
 .studio .mark {
-  width: 36px;
-  height: 36px;
+  width: 22px;
+  height: 22px;
   background: center / contain no-repeat url(/manaburn/src/mark.svg);
 }
 :root[data-mb-theme="dark"] .mark {
@@ -208,10 +205,6 @@ header {
   :root:not([data-mb-theme="light"]) .mark {
     background-image: url(/manaburn/src/mark-dark.svg);
   }
-}
-body:not([data-view="home"]) .studio,
-[data-view="home"] .logo {
-  display: none;
 }
 .toolbar {
   display: flex;
@@ -231,36 +224,17 @@ body:not([data-view="home"]) .studio,
   padding: 0 10px;
   color: var(--red);
 }
-#hills {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: min(36vh, 340px);
-  pointer-events: none;
-  z-index: -1;
-}
-body:not([data-view="home"]) #hills {
-  height: 25svh;
-  opacity: 0.56;
-  mask-image: linear-gradient(
-    90deg,
-    black,
-    transparent 35%,
-    transparent 65%,
-    black
-  );
-}
 main {
   min-height: calc(
-    100svh - var(--top) - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    100svh - var(--top) - var(--bottom) - env(safe-area-inset-top) -
+      env(safe-area-inset-bottom)
   );
   display: grid;
   place-items: center;
   overflow-wrap: anywhere;
   grid-template-columns: minmax(0, 1fr);
 }
-/* The wire runs off both edges of the print. The leftmost end vanishes in mist. */
+
 [data-view="home"] main {
   display: flex;
   position: relative;
@@ -273,7 +247,7 @@ main {
   display: flex;
   align-items: center;
   position: relative;
-  padding: 32px 0 max(120px, 17svh);
+  padding: 28px 0 max(58px, 8svh);
 }
 .pitch {
   position: relative;
@@ -286,8 +260,7 @@ main {
 .facts,
 .eyebrow,
 .practice-tag,
-small,
-.credit {
+small {
   font: 500 12px/1.5 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.096em;
@@ -315,10 +288,14 @@ small,
   stroke-width: 1.7;
 }
 .pitch h1 {
-  font-size: clamp(114px, 13.9vw, 244px);
-  letter-spacing: -0.055em;
-  line-height: 0.98;
-  margin: 12px 0 25px -0.03em;
+  width: min(36vw, 630px);
+  margin: 12px 0 8px;
+  line-height: 0;
+}
+.wordmark {
+  width: 100%;
+  display: block;
+  overflow: visible;
 }
 .pitch p {
   font-size: clamp(20px, 1.68vw, 30px);
@@ -345,10 +322,10 @@ small,
 }
 .print {
   position: absolute;
-  width: 65%;
-  aspect-ratio: 800/620;
-  right: -6%;
-  top: 45%;
+  width: 53%;
+  aspect-ratio: 640/500;
+  right: 0;
+  top: 47%;
   transform: translateY(-50%);
   color: inherit;
   isolation: isolate;
@@ -365,32 +342,6 @@ small,
 }
 .print:active:not(:disabled) {
   transform: translateY(-50%);
-}
-.strings {
-  mask-image: linear-gradient(90deg, transparent 12%, black 32%);
-  mask-mode: alpha;
-}
-.swallow {
-  animation: bank 10s ease-in-out infinite;
-}
-.flock {
-  animation: drift 17s ease-in-out infinite;
-}
-@keyframes bank {
-  50% {
-    transform: translate(4px, -9px) rotate(-3deg);
-  }
-}
-@keyframes drift {
-  50% {
-    transform: translate(-10px, -7px);
-  }
-}
-.credit {
-  display: flex;
-  font-size: 10px;
-  color: var(--quiet);
-  margin-bottom: -16px;
 }
 /* One hand of play */
 .stage {
@@ -463,11 +414,6 @@ form .bare {
   font-size: 14px;
   color: var(--quiet);
   align-self: center;
-}
-.roost {
-  height: clamp(93px, 18svh, 151px);
-  width: 100%;
-  margin: 0 auto;
 }
 .secret summary {
   margin: auto;
@@ -683,7 +629,7 @@ input::placeholder {
   position: relative;
   font: 400 66cqw/1 var(--serif);
   font-variant-numeric: tabular-nums;
-  color: #fff8ea;
+  color: var(--paper);
 }
 #dial.over #clock {
   font: italic 34cqw/1 var(--serif);
@@ -811,13 +757,13 @@ dialog button:not(.close) {
     width: 90vw;
   }
   .pitch h1 {
-    font-size: 14.7vw;
+    width: 38vw;
   }
   .pitch p {
     font-size: 2.1vw;
   }
   .print {
-    right: -10%;
+    right: -3%;
   }
   .actions button {
     min-width: 0;
@@ -832,13 +778,11 @@ dialog button:not(.close) {
   header {
     padding: 0 15px;
   }
-  .studio,
   .logo {
     font-size: 27px;
     gap: 5px;
   }
-  .studio .mark,
-  .logo img {
+  .logo .emblem {
     width: 30px;
     height: 30px;
   }
@@ -859,7 +803,7 @@ dialog button:not(.close) {
     width: 100%;
     display: flex;
     flex-direction: column;
-    padding: 0 0 max(68px, 9svh);
+    padding: 8px 0 14px;
   }
   .print {
     position: relative;
@@ -867,15 +811,13 @@ dialog button:not(.close) {
     top: auto;
     right: auto;
     transform: none;
-    width: min(100%, 51svh, 470px);
-    margin: -2% 0 max(-10%, -52px);
+    width: min(94%, 44svh, 460px);
+    margin: 0;
   }
   .print:active:not(:disabled) {
     transform: none;
   }
-  .strings {
-    mask-image: none;
-  }
+
   .pitch {
     text-align: center;
     display: flex;
@@ -885,7 +827,7 @@ dialog button:not(.close) {
     padding: 0 20px;
   }
   .pitch h1 {
-    font-size: min(29vw, 15.5svh, 156px);
+    width: min(74vw, 35svh, 370px);
     margin: 0 0 12px -0.025em;
     order: -1;
   }
@@ -917,13 +859,6 @@ dialog button:not(.close) {
     flex: 1;
     padding: 12px 5px;
     font-size: 17px;
-  }
-  #hills {
-    height: 14svh;
-  }
-  body:not([data-view="home"]) #hills {
-    height: 10svh;
-    opacity: 0.23;
   }
   .stage {
     padding: 12px 0 32px;
@@ -994,8 +929,9 @@ dialog button:not(.close) {
   .logo {
     font-size: 24px;
   }
-  .logo img {
-    display: none;
+  .logo .emblem {
+    width: 22px;
+    height: 22px;
   }
   .primary,
   .outline {
@@ -1004,10 +940,10 @@ dialog button:not(.close) {
 }
 @media (max-width: 760px) and (max-height: 680px) {
   .print {
-    width: min(88%, 39svh, 390px);
+    width: min(80%, 32svh, 340px);
   }
   .pitch h1 {
-    font-size: min(27vw, 15svh);
+    width: min(68vw, 32svh);
   }
   .pitch p {
     font-size: 16px;
@@ -1037,5 +973,171 @@ dialog button:not(.close) {
 @media (prefers-reduced-motion: reduce) and (max-width: 760px) {
   .print:active:not(:disabled) {
     transform: none;
+  }
+}
+.edition {
+  --line: color-mix(in srgb, var(--ink) 20%, transparent);
+  --soft: light-dark(
+    color-mix(in srgb, var(--paper) 56%, white),
+    color-mix(in srgb, var(--paper) 93%, white)
+  );
+  --quiet: color-mix(in srgb, var(--ink) 76%, var(--paper));
+  --red: color-mix(in srgb, var(--a) 49%, var(--ink));
+  background-color: var(--paper);
+  color: var(--ink);
+}
+#scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.screenprint {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+[data-view="home"] #scene {
+  mask-image: linear-gradient(
+    transparent 4%,
+    #000 21%,
+    #000 70%,
+    transparent 97%
+  );
+}
+body:not([data-view="home"]) #scene {
+  opacity: 0.32;
+  mask-image: linear-gradient(
+    to right,
+    black,
+    transparent 32%,
+    transparent 68%,
+    black
+  );
+}
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--pad);
+  min-height: var(--bottom);
+  color: var(--quiet);
+  position: relative;
+}
+footer a {
+  font-size: 13px;
+  font-weight: 500;
+  gap: 5px;
+}
+footer a:hover,
+#settings:hover {
+  color: var(--red);
+}
+footer .studio {
+  font: 400 19px var(--serif);
+  letter-spacing: -0.02em;
+}
+body[data-view="table"] .gallery-link {
+  display: none;
+}
+body[data-view="table"] footer {
+  justify-content: center;
+}
+#play {
+  padding-inline: 8px;
+}
+dialog a:is(.outline, .bare, .primary) {
+  text-decoration: none;
+}
+dialog a:not(.primary, .bare, .outline) {
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.logo .emblem {
+  width: 36px;
+  height: 36px;
+}
+.locks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2%;
+  width: 100%;
+  margin: 18px auto 22px;
+  position: relative;
+}
+.locks::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1.5px solid var(--ink);
+}
+.locks span {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: 0 1 78px;
+  aspect-ratio: 1;
+}
+.locks span:not(.taken)::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+.locks .avatar {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  filter: drop-shadow(0 2px 0 var(--paper));
+}
+.locks .taken {
+  min-width: 0;
+  animation: arrive 0.28s var(--press);
+}
+.logo,
+.print {
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .logo .emblem {
+    width: 28px;
+    height: 28px;
+  }
+  [data-view="home"] #scene {
+    mask-image: linear-gradient(
+      transparent 3%,
+      black 20%,
+      black 39%,
+      #0002 65%,
+      #0003 86%,
+      #0008
+    );
+  }
+  footer .studio {
+    font-size: 17px;
+  }
+  .gallery-link {
+    font-size: 12px;
+  }
+  .pitch p {
+    margin-top: 13px;
+  }
+  .actions {
+    margin-top: 18px;
+  }
+  .pitch h1 {
+    margin-bottom: 9px;
+  }
+}
+@media (max-width: 350px) {
+  .logo .emblem {
+    display: none;
   }
 }

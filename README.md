@@ -2,6 +2,12 @@
 
 [Play with friends](https://tripwire.mistystep.io) or [try both roles](https://tripwire.mistystep.io/?practice). Four to eight people play in one room, one phone each. No account or voice capture. Read the [rules](SPEC.md), [product brief](PRODUCT.md) and [design](DESIGN.md).
 
+## Design playground
+
+[Explore eight editions](https://tripwire.mistystep.io/playground). Browse the artwork by part, compare two editions on the same turn, or combine the cover, logo, avatars, backdrop, palette and clock. Save a favorite on this device or share a link. Use **Try a turn** for a rehearsal or **Play with friends** to open the game in that design.
+
+Each edition in `public/editions/` defines original SVG artwork and two palettes. The `look` parameter names a base edition, optionally followed by overrides in the order above, separated by dots. Omitted parts inherit the cover edition. Links and QR codes carry that choice. Joining by typing a code keeps the joining player’s own design. Rooms never store an edition or a favorite.
+
 ## Development
 
 Use Node 24. Run `npm ci`, `npm test`, then `npm run dev`. Open separate browser profiles for different seats. Check the revision at `/api/health`.

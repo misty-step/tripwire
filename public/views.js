@@ -1,4 +1,4 @@
-import { bird, cover, roost } from "./print.js";
+import { look, seat, cover, locks, wordmark, gameURL, dial } from "./print.js";
 import { awards } from "./rules.js";
 
 const paths = {
@@ -34,18 +34,16 @@ export const esc = (v) =>
 export const btn = (act, label, cls = "primary", attrs = "") =>
   `<button type="button" class="${cls}" data-act="${act}" ${attrs}>${label}</button>`;
 const ink = (n, word = "point") => `${n} ${word}${n === 1 ? "" : "s"}`;
-const avatar = (p) =>
-  `<svg viewBox="-46 -57 87 88" aria-hidden="true" class="avatar">${bird({ face: p.id % 2 ? -1 : 1, tilt: ((p.id % 4) - 1) * 12 })}</svg>`;
 
 export const home = () => `<div class="cover">
   <div class="pitch">
     <div class="facts"><span>${icon("group")}4–8 players</span><span>${icon("phone")}One phone each</span></div>
-    <h1>Tripwire</h1>
+    <h1 aria-label="Tripwire">${wordmark(look)}</h1>
     <p>Say three things in <em>eight seconds.</em><br>Your friends have already guessed<br class="wide"> what you’ll say.</p>
     <div class="actions">${btn("createForm", "Create room")}${btn("joinForm", "Join room", "outline")}</div>
-    <a class="practice bare" href="/?practice">${icon("play")}Try a practice round</a>
+    <a class="practice bare" href="${gameURL(look, "practice")}">${icon("play")}Try a practice round</a>
   </div>
-  ${cover()}
+  ${cover(look)}
   </div>`;
 
 export const entry = (join, code) => `<form id="entry" class="stage">
@@ -66,7 +64,7 @@ export const rules = `<h2 id="dialog-title">How to play</h2>
   <p class="example">If you say “ice” and only Kit picked it, Kit scores. If both Kit and Pip picked it, you score.</p>
   ${btn("dismiss", "Got it")}<a class="credit" href="https://parlor.mistystep.io">Powered by Parlor</a>`;
 
-function lobby({ code, people, host, me }, name) {
+function lobby({ code, people, host, me }, name, style) {
   const alive = people.filter((p) => p.here).length;
   return `<div class="invite"><div><div class="eyebrow">Room code</div>
     <h1>${code}</h1>${btn("invite", icon("copy") + "Copy link", "outline")}</div>
@@ -77,7 +75,7 @@ function lobby({ code, people, host, me }, name) {
       .map(
         (
           p,
-        ) => `<div class="line">${avatar(p)}<span class="grow">${name(p.id)}${p.id === me ? " (you)" : ""}</span>
+        ) => `<div class="line">${seat(style, p.id)}<span class="grow">${name(p.id)}${p.id === me ? " (you)" : ""}</span>
     ${p.id === host ? "<small>Host</small>" : ""}${p.here ? "" : "<small>Away</small>"}
     ${host === me && p.id !== me ? btn("remove", icon("close"), "bare", `data-id="${p.id}" aria-label="Remove ${esc(p.name)}"`) : ""}</div>`,
       )
@@ -86,13 +84,13 @@ function lobby({ code, people, host, me }, name) {
     ${btn("leave", "Leave room", "bare")}`;
 }
 
-function board(s, leaders, name) {
+function board(s, leaders, name, style) {
   return `<div class="scores"><div class="line"><b>Standings</b>${s.phase === "reveal" ? "<small>Turn</small>" : ""}<small>Total</small></div>
     ${leaders
       .map(
         (
           p,
-        ) => `<div class="line">${avatar(p)}<span class="grow">${name(p.id)}${!s.practice && s.me === p.id ? " (you)" : ""}</span>
+        ) => `<div class="line">${seat(style, p.id)}<span class="grow">${name(p.id)}${!s.practice && s.me === p.id ? " (you)" : ""}</span>
     ${s.phase === "reveal" ? `<span class="delta">+${s.result.delta[p.id]}</span>` : ""}<b class="total">${p.score}</b></div>`,
       )
       .join("")}</div>`;
@@ -121,17 +119,6 @@ function judge(s, draft) {
     <p id="tally" aria-live="polite">${count} of 3 answers</p>
     ${btn("score", "Reveal predictions")}
     <p class="note">Plurals count. Settle close calls together.</p>`;
-}
-
-function dial(s) {
-  return `<div id="dial" role="timer">
-    <svg viewBox="-110 -110 220 220" aria-hidden="true">
-      <circle r="87" fill="var(--sun)"/>
-      <circle r="96" fill="none" stroke="var(--line)" stroke-width="4"/>
-      <circle id="sweep" r="96" fill="none" stroke="currentColor" stroke-width="4" pathLength="1" stroke-dasharray="1" transform="rotate(-90)"/>
-      ${Array.from({ length: s.seconds * 5 }, (_, i) => `<path transform="rotate(${(i * 72) / s.seconds})" d="M0 -102v-${i % 5 ? 3 : 8}" stroke="currentColor" stroke-width="1.4"/>`).join("")}
-    </svg><span id="clock">${s.seconds}</span>
-  </div>`;
 }
 
 function result(s, speaker, name) {
@@ -169,7 +156,8 @@ function result(s, speaker, name) {
       .join("")}</div>`;
 }
 
-export function table(s, draft) {
+export function table(s, draft, style = look) {
+  const lockLine = (people) => locks(people, style);
   const {
     phase,
     me,
@@ -202,7 +190,7 @@ export function table(s, draft) {
       : "You speak"
     : name(speaker) + (past ? " spoke" : " speaks");
   const status = `<div class="eyebrow">${turnLabel} <i></i> <span>${role}</span></div>`;
-  const seats = `<p class="seals" aria-live="polite">${icon("lock")} <span><span id="sealed-count">${locked}</span> of ${listeners.length} locked in</span></p>`;
+  const seats = `<p class="seals" aria-live="polite">${icon("lock")} <span><span class="sealed-count">${locked}</span> of ${listeners.length} locked in</span></p>`;
   const secret =
     !words || pick === undefined
       ? ""
@@ -217,7 +205,7 @@ export function table(s, draft) {
     `<section class="stage ${phase}">${practice ? `<div class="practice-tag">Practice · Simulated friends</div>` : ""}${content}${controls}</section>`;
   const title = `<h1>${esc(prompt)}</h1>`;
 
-  if (phase === "lobby") return stage(lobby(s, name));
+  if (phase === "lobby") return stage(lobby(s, name, style));
   if (done) {
     const winners = leaders.filter((p) => p.score === leaders[0].score);
     const tie = winners.length > 1;
@@ -231,8 +219,8 @@ export function table(s, draft) {
             : " <em>tie!</em>"
           : " <em>wins!</em>");
     const canPlay = people.filter((p) => p.here).length >= 4;
-    return stage(`${roost(winners.map((p) => ({ ...p, locked: true })))}<div class="eyebrow">${practice ? "Both sides played" : "Final scores"}</div>
-      <h1>${headline}</h1>${board(s, leaders, name)}
+    return stage(`${lockLine(winners.map((p) => ({ ...p, locked: true })))}<div class="eyebrow">${practice ? "Both sides played" : "Final scores"}</div>
+      <h1>${headline}</h1>${board(s, leaders, name, style)}
       ${
         practice
           ? btn("createForm", "Create a real room") +
@@ -246,14 +234,14 @@ export function table(s, draft) {
   }
   if (!lineup.includes(me))
     return stage(
-      `<h1>You’re watching</h1><p>${name(speaker)} is up. Join the next game from the lobby.</p>${board({ ...s, phase: "watch" }, leaders, name)}`,
+      `<h1>You’re watching</h1><p>${name(speaker)} is up. Join the next game from the lobby.</p>${board({ ...s, phase: "watch" }, leaders, name, style)}`,
     );
   if (phase === "predict") {
     if (mine)
-      return stage(`${status}${roost(listeners)}<h1>You’re <em>${turn === 0 ? "up first." : "up next."}</em></h1>
+      return stage(`${status}${lockLine(listeners)}<h1>You’re <em>${turn === 0 ? "up first." : "up next."}</em></h1>
       <p>${practice ? "Three simulated friends are" : "Your friends are"} predicting your answers. You’ll see the topic when you start the clock.</p>${seats}`);
     if (pick !== undefined)
-      return stage(`${status}${roost(listeners)}<h1>Pick <em>sealed.</em></h1>
+      return stage(`${status}${lockLine(listeners)}<h1>Pick <em>sealed.</em></h1>
       <p>Keep your pick quiet. Wait for ${name(speaker)} to start.</p>${seats}${secret}`);
     return stage(`${status}${title}
       <p>What will ${name(speaker)} say? Pick one in secret.</p>
@@ -262,7 +250,7 @@ export function table(s, draft) {
       <p class="note">Predict it alone to steal a point. Matching picks cancel.</p>${seats}`);
   }
   if (phase === "ready")
-    return stage(`${status}${roost(listeners)}
+    return stage(`${status}${lockLine(listeners)}
     ${
       mine
         ? `<h1>Say <em>three</em> things</h1><p>Start to see your topic. Say three different answers out loud. Surprise your friends to keep your points.</p>
@@ -271,7 +259,7 @@ export function table(s, draft) {
         : `<h1>Listen <em>closely.</em></h1>${wait(`${name(speaker)} starts the clock. ${pick === undefined ? "Picks closed before you locked in." : "Your pick is sealed."}`)}${secret}`
     }`);
   if (phase === "talk")
-    return stage(`${status}${title}${dial(s)}
+    return stage(`${status}${title}${dial(s.seconds, style)}
     ${s.script ? '<p id="script" aria-live="polite"></p>' : `<p>${mine ? "Say three out loud!" : "Listen for three answers."}</p>`}
     <p class="note">${speed}</p>`);
   if (phase === "judge") {
@@ -285,5 +273,5 @@ export function table(s, draft) {
     : `Next speaker · ${name(lineup[turn + 1])}`;
   return stage(`${status}${result(s, speaker, name)}
     ${boss ? btn("next", next) : wait(last ? `${name(host)} will show the final scores.` : `Up next, ${name(lineup[turn + 1])}. ${name(host)} passes the turn.`)}
-    ${board(s, leaders, name)}`);
+    ${board(s, leaders, name, style)}`);
 }
