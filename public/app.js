@@ -141,8 +141,9 @@ function showEntry(join, code = "") {
 }
 
 function schedule() {
-  clearTimeout(timer);
+  // A failed first restore has its own retry and no state yet.
   if (!state || practice || pending) return;
+  clearTimeout(timer);
   const delay = { talk: 600, ready: 440, predict: 820 }[state.phase] ?? 1200;
   const left = state.ends - Date.now() - skew;
   timer = setTimeout(
