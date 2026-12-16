@@ -19,3 +19,7 @@ Check phones at 320 and 390 pixels, a wide table, long names, a full roster and 
 Let the mouth fill the app icon. Use an opaque, edge-to-edge comic print with space for system masks, a readable tiny favicon and a matching link preview. Keep invites, the room code and QR easy to find. Share and copy should work independently. Quietly offer installation and platform guidance where helpful. Keep the first screen about playing.
 
 Honor cutouts, the Home indicator, landscape and small screens. Keep the timer, current answer, share controls and main actions legible and reachable with a thumb. Handle the keyboard, changing browser bars and interrupted connections. Restore live time from the server after backgrounding. Support system themes and reduced motion.
+
+## The cover in motion
+
+Give the launch film a starring role on the Blurt cover. Make the invitation to watch unmistakable even with sound and motion off. Show what gets said, who saw it coming and where the point goes. Keep room actions within thumb reach, give the film the whole stage on demand and hand the table straight back to the players afterward. Use the portrait edit on an upright phone and the wide edit on a wide screen.

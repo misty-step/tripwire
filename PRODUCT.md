@@ -43,3 +43,9 @@ Make Tripwire feel at home beside other games on a phone. Share a room through t
 Blurt is the public identity of Tripwire. Give every seat a memorable mouth from the same comic. Carry that character from the lobby through the last reveal. Keep the game, rules and settings up front, with a small Misty Step credit in the footer. Preserve the design playground and existing shared designs as an optional archive. Keep the rest of the studio’s games unchanged.
 
 See [the rules](SPEC.md) and [art direction](DESIGN.md).
+
+## Launch
+
+> awesome. take another pass at the public/marketing site to incorporate this video effectively
+
+Let someone who just heard about Tripwire see the joke in thirty seconds and bring friends straight to a game. People who already have a room should be able to sit down as quickly as ever.

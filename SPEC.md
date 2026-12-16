@@ -12,3 +12,5 @@ Deal fresh topics across rematches and new rooms, using the returning devices’
 Server time, private views, roster and scoring are authoritative. A room-scoped key restores the seat on refresh. A connected player can inherit host duties. Rooms expire after four hours. No audio is recorded. Practice uses simulated friends and never touches a live table.
 
 Installations launch at the game home. Shared invitations contain a room code and optional design, never a seat key. A returning device may choose to resume a saved seat. Closing a share sheet changes nothing. Cached assets allow offline rehearsal after a successful online visit. Room actions, roster, scores and predictions stay out of the offline cache. Only the server can accept multiplayer actions.
+
+The home page offers the captioned, thirty-second launch film. Wait for an explicit play gesture before fetching the movie or making sound. Closing the player stops playback and restores the page. A film link may be shared without a room or seat. Never interrupt a direct invite, practice, a returning seat or a live game with the film. Preserve offline rehearsal.
