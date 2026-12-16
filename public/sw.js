@@ -1,6 +1,6 @@
 // Refresh with node test/offline.test.js --refresh after changing the shell.
 const prefix = "tripwire-shell-";
-const revision = "48269e47193ef2cf";
+const revision = "a4bb787744251b77";
 const cacheName = prefix + revision;
 const shell = [
   "/",
@@ -10,6 +10,7 @@ const shell = [
   "/print.js",
   "/rules.js",
   "/sound.js",
+  "/trailer.js",
   "/views.js",
   "/qr/qrcode.mjs",
   "/editions/blurt.js",
@@ -40,6 +41,7 @@ const shell = [
   "/game.css",
   "/blurt.css",
   "/mobile.css",
+  "/trailer.css",
   "/grain.svg",
   "/mark.svg",
   "/manifest.webmanifest",

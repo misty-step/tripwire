@@ -4,6 +4,7 @@ import { newRoom, move, RuleError, check } from "./game.js";
 import { ballot } from "./public/rules.js";
 import { deck } from "./deck.js";
 import { candidates, reserve, suggest } from "./matches.js";
+import { serveFilm } from "./media.js";
 
 async function readCommand(body) {
   if (!body) return null;
@@ -88,6 +89,11 @@ export class Table extends DurableObject {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (
+      (url.pathname === "/film/tall.mp4" || url.pathname === "/film/wide.mp4") &&
+      (request.method === "GET" || request.method === "HEAD")
+    )
+      return serveFilm(request, env.ASSETS);
     if (url.pathname === "/api/health")
       return reply({
         service: "tripwire",

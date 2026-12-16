@@ -23,6 +23,7 @@ import {
 import { rehearsal } from "./practice.js";
 import { cleanPick } from "./rules.js";
 import { blurt, muted, unlock, cue, toggle } from "./sound.js";
+import { poster, showTrailer } from "./trailer.js";
 
 import {
   share,
@@ -876,5 +877,10 @@ else if (params.has("cast") && comic && look.players === "blurt") {
   practice.begin();
 } else if (params.has("create") || params.has("join"))
   showEntry(params.has("join"));
-else go("home", home());
+else if (code(look) === "blurt") {
+  go("home", home(poster()));
+  const watch = $(".marquee");
+  watch.onclick = () => showTrailer(watch, true);
+  if (params.has("trailer")) showTrailer(watch, false);
+} else go("home", home());
 if (!navigator.onLine || navigator.serviceWorker?.controller) checkSignal();

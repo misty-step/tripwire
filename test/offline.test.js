@@ -85,6 +85,7 @@ test("the shell has a unique revision for every release of its contents", async 
     assert.equal(host, origin);
     assert.equal(search, "");
     assert.doesNotMatch(pathname, /^\/api\//);
+    assert.doesNotMatch(pathname, /^\/film\//);
     assert.equal(request.credentials, "omit");
     assert.equal(request.redirect, "error");
     const asset = pathname === "/" ? "index.html" : pathname.slice(1);

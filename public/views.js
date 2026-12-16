@@ -19,6 +19,7 @@ const paths = {
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/>',
+  practice: '<path d="M5 6a9 9 0 1 1-1.5 9M5 2v5h5"/><path d="M12 10v3l3 2"/>',
   group:
     '<circle cx="9" cy="8" r="3.3"/><path d="M2 19q1-6 7-6t7 6M16 5a3 3 0 0 1 0 6m1 2q4 1 5 6"/>',
   phone:
@@ -41,16 +42,16 @@ export const btn = (act, label, cls = "primary", attrs = "") =>
   `<button type="button" class="${cls}" data-act="${act}" ${attrs}>${label}</button>`;
 const ink = (n, word = "point") => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export const home = () => `<div class="cover">
+export const home = (poster) => `<div class="cover">
   <div class="pitch">
     <div class="facts"><span>${icon("group")}4–8 players</span><span>${icon("phone")}One phone each</span></div>
     <h1 aria-label="Tripwire">${wordmark(look)}</h1>
-    <p>Say three things in <em>eight seconds.</em><br>Your friends have already guessed<br class="wide"> what you’ll say.</p>
+    <p>Say three things in <em>eight seconds.</em><br>Your friends lock in their guesses first.<br>A lone correct guess steals a point.</p>
     <a class="resume outline" hidden></a>
     <div class="actions">${btn("createForm", "Create room")}${btn("joinForm", "Join room", "outline")}</div>
-    <a class="practice bare" href="${gameURL(look, "practice")}">${icon("play")}Try a practice round</a>
+    <a class="practice bare" href="${gameURL(look, "practice")}">${icon("practice")}Try a practice round</a>
   </div>
-  ${cover(look)}
+  ${poster ?? cover(look)}
   </div>`;
 
 export const cast = (muted = false) => `<section class="troupe">

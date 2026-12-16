@@ -5,7 +5,11 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes":[{"pattern":"tripwire.mistystep.io","custom_domain":true}],
-  "assets":{"directory":"public"},
+  "assets":{
+    "directory":"public",
+    "binding":"ASSETS",
+    "run_worker_first":["/film/tall.mp4","/film/wide.mp4"]
+  },
   "ai":{"binding":"AI"},
   "durable_objects":{"bindings":[{"name":"ROOMS","class_name":"Table"}]},
   "migrations":[{"tag":"v1","new_sqlite_classes":["Table"]}],

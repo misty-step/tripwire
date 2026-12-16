@@ -1,0 +1,564 @@
+/* The poster is one piece of pressable artwork. Fold the two listeners
+   behind the speaker, who breaks both the frame and the gutter. */
+.marquee {
+  width: 51%;
+  margin-left: auto;
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1.46;
+  outline-offset: 8px;
+  container-type: inline-size;
+}
+.panels,
+.frame,
+.wing,
+.frame::after,
+.wing::before {
+  position: absolute;
+  inset: 0;
+}
+.panels {
+  rotate: -3deg;
+  pointer-events: none;
+  transition: rotate 0.42s var(--press);
+}
+.frame {
+  inset: 12% 0 9%;
+  border: clamp(3px, 0.36vw, 7px) solid var(--key);
+  box-shadow:
+    0 0 0 3px var(--enamel),
+    1.4cqw 1.6cqw 0 var(--key);
+  background: repeating-conic-gradient(
+    from 12deg at 50% 42%,
+    #ff9136 0 8deg,
+    #ffcf38 8deg 17deg
+  );
+  overflow: hidden;
+}
+.wing {
+  right: 70%;
+  clip-path: polygon(0 0, 100% 0, 68% 100%, 0 100%);
+  background: var(--key);
+}
+.wing::before {
+  content: "";
+  clip-path: polygon(0 0, 93% 0, 61% 100%, 0 100%);
+  background: repeating-conic-gradient(
+    from 3deg at 36% 49%,
+    #21d5c1 0 11deg,
+    #56e9d0 11deg 20deg
+  );
+}
+.wing + .wing {
+  left: 70%;
+  right: 0;
+  transform: rotate(180deg);
+}
+.wing + .wing::before {
+  background: repeating-conic-gradient(
+    from 5deg at 34% 52%,
+    #f3518c 0 10deg,
+    #ff85aa 10deg 20deg
+  );
+}
+.frame::after {
+  content: "";
+  background: radial-gradient(var(--key) 26%, transparent 30%) 0 0 / 1.45cqw
+    1.45cqw;
+  mask-image: linear-gradient(#0008, transparent 30% 60%, #0008);
+}
+.panels .avatar {
+  width: 22%;
+  height: auto;
+  position: absolute;
+  left: 0.25%;
+  top: 45%;
+  transform: translateY(-50%) rotate(-16deg);
+}
+.panels .avatar + .avatar {
+  left: 78%;
+  top: 55%;
+  transform: translateY(-50%) rotate(16deg);
+}
+.panels .illustration {
+  --ink: var(--key);
+  --paper: var(--enamel);
+  position: absolute;
+  width: 80%;
+  left: 9%;
+  top: -4%;
+  overflow: visible;
+  transition: transform 0.42s var(--press);
+}
+.ticket {
+  white-space: nowrap;
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.26em 0.74em 0.26em 0.33em;
+  color: var(--enamel);
+  background: var(--key);
+  border: 2px solid var(--enamel);
+  box-shadow: 0.12em 0.15em 0 var(--key);
+  font: 400 clamp(18px, 5.7cqw, 44px)/1 var(--display);
+  letter-spacing: 0.035em;
+  rotate: -3deg;
+  transition:
+    transform 0.26s var(--press),
+    box-shadow 0.22s;
+}
+.marquee:focus-visible {
+  outline: none;
+}
+.marquee:focus-visible .ticket {
+  outline: 3px solid var(--red);
+  outline-offset: 4px;
+}
+@media (min-width: 761px) {
+  .comic[data-view="home"]:has(.marquee) #scene {
+    mask-image:
+      linear-gradient(90deg, #000 1%, #0004 6%, transparent 9% 74%, #000 94%),
+      linear-gradient(#000, transparent 16% 83%, #000);
+  }
+  .cover:has(.marquee) .pitch {
+    flex: 0 0 46%;
+  }
+  .comic .cover:has(.marquee) .pitch p {
+    font-size: clamp(16px, 1.7vw, 28px);
+  }
+}
+.ticket svg {
+  width: 1.45em;
+  height: 1.45em;
+}
+.ticket span {
+  font: 500 max(13px, 0.52em)/1.4 var(--mono);
+  letter-spacing: 0.02em;
+  color: var(--pop);
+  border-left: 1px dashed #fff9e890;
+  padding-left: 0.8em;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .marquee:hover .panels {
+    rotate: -1deg;
+  }
+  .marquee:hover .illustration {
+    transform: scale(1.07) rotate(4deg);
+  }
+  .marquee:hover .ticket {
+    transform: scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marquee:active .ticket {
+    transform: translate(0.12em, 0.15em) scale(0.97);
+    box-shadow: none;
+  }
+}
+@media (max-width: 760px) {
+  .cover .marquee {
+    order: -1;
+    width: min(85%, 43svh, 460px);
+    margin: auto auto 2.75svh;
+  }
+  .cover:has(.marquee) .pitch {
+    margin-bottom: auto;
+  }
+  .cover:has(.resume:not([hidden])) .marquee {
+    width: min(78%, 35svh, 380px);
+  }
+}
+@media (max-height: 700px) and (max-width: 760px) {
+  .cover .marquee {
+    width: min(79%, 39svh);
+    margin-bottom: 3svh;
+  }
+  .cover:has(.resume:not([hidden])) .marquee {
+    width: min(72%, 32svh);
+  }
+  .ticket {
+    font-size: 16px;
+    gap: 0.38em;
+    bottom: -5%;
+  }
+  .ticket span {
+    padding-left: 0.48em;
+    font-size: 12px;
+  }
+  .comic .cover:has(.marquee) .pitch p {
+    font-size: clamp(14px, 4.55vw, 16px);
+  }
+  .comic .cover:has(.marquee) {
+    padding: 8px 0 0;
+  }
+  .comic .cover:has(.marquee) .pitch h1 {
+    width: min(76vw, 34svh);
+    margin-bottom: 4px;
+  }
+  .comic .cover:has(.marquee) .actions {
+    margin-bottom: 1px;
+  }
+}
+@media (min-width: 761px) and (max-width: 960px) and (orientation: portrait) {
+  .comic .cover:has(.marquee) {
+    flex-direction: column;
+    justify-content: center;
+    gap: 34px;
+    padding: 16px 0 32px;
+  }
+  .cover .marquee {
+    order: -1;
+    width: min(79%, 43svh);
+    margin: 0;
+  }
+  .cover:has(.marquee) .pitch {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    text-align: center;
+  }
+  .comic .cover:has(.marquee) .pitch h1 {
+    width: min(60vw, 40svh);
+    order: -1;
+    margin: 0 0 10px;
+  }
+  .comic .cover:has(.marquee) .pitch p {
+    font-size: 20px;
+    margin-top: 18px;
+  }
+  .comic .cover:has(.marquee) .actions {
+    margin-top: 18px;
+  }
+  .comic .cover:has(.marquee) .actions button {
+    width: 180px;
+  }
+}
+@media (min-width: 961px) and (max-height: 705px) {
+  .comic .cover:has(.marquee) {
+    padding: 12px 0 24px;
+  }
+  .comic .cover:has(.marquee) .pitch h1 {
+    width: min(36vw, 67svh);
+    margin-block: 5px;
+  }
+  .comic .cover:has(.marquee) .pitch p {
+    font-size: clamp(16px, 3.5svh, 22px);
+  }
+  .cover .marquee {
+    width: min(51%, 96svh);
+  }
+  .comic .cover:has(.marquee) .actions {
+    margin: 20px 0 4px;
+  }
+}
+@media (max-height: 500px) and (min-width: 520px) {
+  .cover .marquee {
+    width: 39%;
+    margin: auto;
+    order: 1;
+  }
+}
+
+/* Keep the movie clear of browser chrome and the Home indicator. */
+.comic .theater {
+  --air: clamp(8px, 2vmin, 24px);
+  --t: max(env(safe-area-inset-top), var(--air));
+  --foot: max(env(safe-area-inset-bottom), var(--air));
+  --l: max(env(safe-area-inset-left), var(--air));
+  --r: max(env(safe-area-inset-right), var(--air));
+  --room: calc(100dvh - var(--t) - var(--foot) - 56px);
+  --aspect: 16 / 9;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: var(--t) var(--r) var(--foot) var(--l);
+  max-width: 100%;
+  max-height: 100dvh;
+  width: min(100%, calc(var(--room) * (var(--aspect)) + var(--l) + var(--r)));
+  color: var(--enamel);
+  color-scheme: dark;
+  overflow: visible;
+  animation-duration: 0.18s;
+}
+.theater::backdrop {
+  background: #130b16f5;
+  backdrop-filter: blur(12px);
+}
+.theater button:not(.close) {
+  width: auto;
+  margin: 0;
+}
+.film-bar,
+.film-bar > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.film-bar {
+  padding-bottom: 12px;
+}
+.film-bar > span {
+  margin-right: auto;
+  font: 26px/1 var(--display);
+  letter-spacing: 0.03em;
+}
+.film-bar .emblem {
+  width: 36px;
+  height: 36px;
+}
+.film-bar button {
+  min-width: 44px;
+  font: 600 15px/1 var(--mb-sans);
+  border-radius: 6px;
+}
+.film-bar button:hover {
+  color: var(--pop);
+}
+.captions b {
+  font: 600 12px/1.15 var(--mb-sans);
+  border: 1.5px solid;
+  border-radius: 3px;
+  padding: 1px 3px;
+}
+.captions[aria-pressed="true"] b {
+  color: var(--key);
+  background: var(--pop);
+  border-color: var(--pop);
+}
+.offline .theater .rooms {
+  display: none;
+}
+.offline .theater .play-next a.bare {
+  background: var(--pop);
+  color: var(--key);
+  padding: 0 16px;
+  border-radius: 6px;
+}
+.theater .receipt label {
+  min-width: 0;
+}
+.theater .receipt input {
+  width: 100%;
+  margin-top: 6px;
+  color: var(--ink);
+}
+@media (max-height: 730px) and (orientation: portrait), (max-width: 380px) {
+  .share-film span {
+    display: none;
+  }
+  .theater .film-bar {
+    gap: 2px;
+  }
+}
+@media (max-height: 550px) and (orientation: portrait) {
+  .film-bar > span {
+    font-size: 0;
+  }
+}
+.theater .film-bar button[autofocus] {
+  background: #ffffff21;
+  margin-left: 8px;
+}
+.theater .screen {
+  container-type: size;
+  position: relative;
+  aspect-ratio: var(--aspect);
+  width: 100%;
+  background: #120d13;
+}
+.theater video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.theater :focus-visible {
+  outline-color: var(--pop);
+}
+.theater .slate {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.theater .slate:has(.marquee) {
+  flex-direction: row;
+  gap: 5%;
+  background:
+    radial-gradient(#381a2d 25%, transparent 28%) 0 0/10px 10px,
+    #291b2c;
+  --red: var(--pop);
+}
+.slate .teaser {
+  width: 39%;
+  display: block;
+}
+.slate .teaser .wordmark {
+  width: 100%;
+  display: block;
+}
+.slate .teaser p {
+  font: 400 3.25cqw var(--display);
+  letter-spacing: 0.035em;
+  color: var(--pop);
+}
+.theater .slate .marquee {
+  width: 46%;
+  flex: none;
+}
+.theater .slate:not(:has(.marquee)) {
+  background:
+    radial-gradient(var(--paper) 53%, transparent 90%),
+    radial-gradient(#fa413841 19%, transparent 22%) 0 0 / 9px 9px,
+    var(--paper);
+  color: var(--ink);
+  overflow: auto;
+  justify-content: safe center;
+  gap: 3%;
+  flex-direction: row;
+  padding: 12px;
+}
+.theater .slate .encore {
+  width: 43%;
+  flex: none;
+  animation: arrive 0.38s var(--press);
+}
+.encore .illustration {
+  width: 100%;
+}
+.encore .wobble {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.play-next {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 1.6cqh, 14px);
+}
+.play-next .wordmark {
+  width: min(37cqw, 440px);
+}
+.theater .slate h2 {
+  font-size: clamp(34px, 6dvh, 74px);
+  margin: 0;
+  padding: 0;
+}
+.rooms {
+  display: flex;
+  gap: 14px;
+  flex: none;
+}
+.slate p {
+  max-width: 36ch;
+}
+.comic .theater .slate a {
+  margin: 0;
+  font-weight: 400;
+  width: auto;
+}
+.comic .theater .slate .bare {
+  font-weight: 600;
+}
+.play-next button {
+  font-size: 15px;
+  font-weight: 600;
+}
+.theater .receipt:not(:empty) {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--t) + 50px);
+  transform: translateX(-50%);
+  background: var(--pop);
+  border: 2px solid var(--key);
+  color: var(--key);
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-weight: 600;
+  width: max-content;
+  max-width: 92%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+@media (orientation: portrait) {
+  .comic .theater {
+    --aspect: 9 / 16;
+  }
+  .comic .theater .slate :is(.primary, .outline) {
+    padding-inline: 12px;
+    font-size: 20px;
+  }
+  .theater .slate:has(.marquee) {
+    flex-direction: column;
+    gap: 8%;
+  }
+  .theater .slate .marquee {
+    width: 87%;
+  }
+  .slate .teaser {
+    width: 75%;
+  }
+  .slate .teaser p {
+    font-size: 6.5cqw;
+  }
+  .theater .slate:not(:has(.marquee)) {
+    flex-direction: column;
+    gap: 1%;
+  }
+  .theater .slate .encore {
+    width: 60%;
+  }
+  .play-next .wordmark {
+    width: 70cqw;
+  }
+}
+@media (max-height: 560px) {
+  .play-next {
+    gap: 3px;
+  }
+  .play-next .wordmark {
+    display: none;
+  }
+  .comic .theater .slate :is(.primary, .outline) {
+    min-height: 44px;
+    padding-block: 6px;
+  }
+}
+@container (height < 390px) {
+  .play-next .wordmark {
+    display: none;
+  }
+  .theater .slate:not(:has(.marquee)) {
+    padding: 4px;
+    gap: 3px;
+  }
+}
+@container (width < 650px) and (orientation: landscape), (height < 465px) and (orientation: portrait) {
+  .theater .slate .encore {
+    display: none;
+  }
+}
+@container (width < 315px) {
+  .comic .theater .slate :is(.primary, .outline) {
+    font-size: 18px;
+    padding-inline: 8px;
+  }
+  .theater .slate h2 {
+    font-size: 32px;
+  }
+}
+@container (width < 520px) and (orientation: landscape) {
+  .slate .ticket {
+    font-size: 15px;
+  }
+  .slate .ticket span {
+    font-size: 11px;
+  }
+}
