@@ -10,6 +10,7 @@ import {
   editions,
 } from "./print.js";
 import {
+  accountView,
   btn,
   cast,
   entry,
@@ -20,6 +21,13 @@ import {
   rules,
   table,
 } from "./views.js";
+import {
+  createAccountStore,
+  passkeysSupported,
+  recentTopics,
+  rememberHandle,
+  rememberTopic,
+} from "./account.js";
 import { rehearsal } from "./practice.js";
 import { cleanPick } from "./rules.js";
 import { blurt, muted, unlock, cue, toggle } from "./sound.js";
@@ -56,30 +64,7 @@ const main = $("#main"),
 const params = new URLSearchParams(location.search);
 const initialCode = params.get("room")?.trim().toUpperCase() || "";
 const stored = (code) => "tripwire." + code;
-const topicsKey = "tripwire.topics";
-const historyLimit = 1024;
-function recentTopics() {
-  try {
-    const ids = JSON.parse(localStorage.getItem(topicsKey));
-    if (Array.isArray(ids))
-      return ids
-        .filter((id) => Number.isInteger(id) && id >= 0 && id < historyLimit)
-        .slice(0, historyLimit);
-  } catch {}
-  return [];
-}
-function rememberTopic(id) {
-  const ids = recentTopics();
-  if (ids[0] === id) return;
-  try {
-    localStorage.setItem(
-      topicsKey,
-      JSON.stringify(
-        [id, ...ids.filter((i) => i !== id)].slice(0, historyLimit),
-      ),
-    );
-  } catch {}
-}
+const account = createAccountStore();
 const theme = createTheme();
 let key, state, practice, timer, messageTimer, frame, lastBeat, draft;
 let skew = 0,
@@ -130,12 +115,168 @@ function toolbar() {
       icon(muted ? "silent" : "sound") + (muted ? "Sound off" : "Sound on");
   }
 }
+function updateAccountNav() {
+  const el = $("#account");
+  if (!el) return;
+  const { user, handle } = account.state;
+  const label = user ? handle || "Account" : "Sign in";
+  el.innerHTML = icon(user ? "userCheck" : "user") + `<span>${esc(label)}</span>`;
+  el.classList.toggle("signed-in", Boolean(user));
+  el.setAttribute(
+    "aria-label",
+    user ? `Account · ${handle || user.email || "Signed in"}` : "Account · Sign in",
+  );
+  el.title = user ? `Account (${handle || user.email || "Signed in"})` : "Account";
+  const inActiveTurn =
+    document.body.dataset.view === "table" &&
+    state &&
+    !practice &&
+    !["lobby", "final"].includes(state.phase);
+  el.hidden = Boolean(inActiveTurn);
+}
+function bindAccountForms() {
+  const emailForm = $("#email-signin");
+  if (emailForm) {
+    emailForm.onsubmit = (e) => {
+      e.preventDefault();
+      const email = String(new FormData(emailForm).get("email") || "").trim();
+      const okUrl = gameURL(look, "account&signed-in");
+      const errUrl = gameURL(look, "account&sign-in-failed");
+      void runAccountAction(
+        () => account.sendEmailLink(email, okUrl, errUrl),
+        "",
+      );
+    };
+  }
+  const handleForm = $("#handle-form");
+  if (handleForm) {
+    handleForm.onsubmit = (e) => {
+      e.preventDefault();
+      const handle = String(new FormData(handleForm).get("handle") || "").trim();
+      void runAccountAction(
+        () => account.updateHandle(handle),
+        "Display name saved.",
+      );
+    };
+  }
+}
+function renderAccount(animate = false) {
+  const activeInput =
+    document.activeElement &&
+    main.contains(document.activeElement) &&
+    document.activeElement.tagName === "INPUT"
+      ? {
+          name: document.activeElement.name,
+          value: document.activeElement.value,
+          start: document.activeElement.selectionStart,
+          end: document.activeElement.selectionEnd,
+        }
+      : null;
+  const html = accountView(
+    account.state,
+    {
+      recentRoom: recentSeat() || "",
+      offline,
+      passkeysOk: passkeysSupported(),
+    },
+    look,
+  );
+  if (animate) go("account", html);
+  else {
+    document.body.dataset.view = "account";
+    $("#play").hidden = false;
+    $("#room").hidden = true;
+    main.classList.remove("enter");
+    main.innerHTML = html;
+    connectivity();
+    updateAccountNav();
+  }
+  bindAccountForms();
+  if (activeInput) {
+    const field = main.querySelector(`input[name="${activeInput.name}"]`);
+    if (field && !field.value) field.value = activeInput.value;
+    if (field) {
+      field.focus({ preventScroll: true });
+      try {
+        field.setSelectionRange(activeInput.start, activeInput.end);
+      } catch {}
+    }
+  }
+}
+function openAccount() {
+  if (modal.open) modal.close();
+  if (practice) {
+    practice.stop();
+    practice = undefined;
+  }
+  if (state) {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    state = undefined;
+    signature = "";
+  }
+  $("#room").hidden = true;
+  $(".logo").href = gameURL(look);
+  history.replaceState(null, "", gameURL(look, "account"));
+  account.setFeedback({ notice: "", error: "" });
+  renderAccount(true);
+  if (!account.state.loaded) void account.load({ syncIfNeeded: true });
+}
+async function runAccountAction(task, successNotice = "") {
+  if (account.state.busy) return;
+  account.setFeedback({ notice: "", error: "" });
+  account.setBusy(true);
+  try {
+    const result = await task();
+    const message =
+      typeof successNotice === "function"
+        ? successNotice(result)
+        : successNotice;
+    if (message) account.setFeedback({ notice: message, error: "" });
+  } catch (err) {
+    account.setFeedback({
+      notice: "",
+      error: err?.message || "Something went wrong. Please try again.",
+    });
+  } finally {
+    account.setBusy(false);
+  }
+}
 $("#help").insertAdjacentHTML("afterbegin", icon("help"));
 toolbar();
+updateAccountNav();
+account.subscribe(() => {
+  updateAccountNav();
+  if (document.body.dataset.view === "account") {
+    renderAccount(false);
+    return;
+  }
+  if (document.body.dataset.view === "entry") {
+    const input = $("#entry input[name=nickname]");
+    if (input && !input.value && account.state.handle) {
+      input.value = account.state.handle;
+    }
+  }
+  if (
+    document.body.dataset.view === "table" &&
+    state &&
+    !practice &&
+    state.phase === "final"
+  ) {
+    main.classList.remove("enter");
+    main.innerHTML = table(state, draft, look, account.state);
+  }
+});
+$("#account").onclick = () => openAccount();
 theme.subscribe(toolbar);
 $("#settings").onclick = () => {
+  const { user, handle } = account.state;
+  const accountLabel = user
+    ? `Account · ${esc(handle || "Signed in")}`
+    : "Account · Sign in";
   dialog(`<h2 id="dialog-title">Settings</h2>
     <p>${code(look).includes(".") ? "Custom mix" : editions[look.art].name}${state && !practice ? "" : ` · <a href="/playground?look=${code(look)}">Design playground</a>`}</p>
+    ${btn("openAccount", icon(user ? "userCheck" : "user") + accountLabel, "outline")}
     <button id="theme" class="outline"></button>
     <button id="audio-pref" class="outline"></button>
     ${btn("shareGame", icon("share") + "Share Tripwire", "outline")}
@@ -292,6 +433,7 @@ function go(view, html) {
   main.innerHTML = html;
   connectivity();
   updateWakeLock();
+  updateAccountNav();
   main.focus({ preventScroll: true });
   scrollTo(0, 0);
 }
@@ -303,7 +445,7 @@ function showEntry(join, code = "") {
     history.replaceState(null, "", gameURL(look));
   }
   $("#room").hidden = true;
-  go("entry", entry(join, code));
+  go("entry", entry(join, code, account.state.handle));
   const form = $("#entry");
   const codeInput = form.elements.code;
   codeInput?.addEventListener("keydown", (e) => {
@@ -320,6 +462,8 @@ function showEntry(join, code = "") {
       .toUpperCase();
     const name = String(data.get("nickname")).trim();
     if (!name) return say("Enter a name to play.");
+    rememberHandle(name);
+    if (!account.state.user) account.state.handle = name;
     try {
       key = (join && localStorage.getItem(stored(c))) || crypto.randomUUID();
     } catch {
@@ -527,11 +671,12 @@ function accept(room) {
   const previous = document.activeElement;
   const active = main.contains(previous) ? previous.dataset.act : undefined;
   const peek = !changed && $(".secret")?.open;
-  const html = table(room, draft);
+  const html = table(room, draft, look, account.state);
   if (changed || justSealed) go("table", html);
   else {
     main.classList.remove("enter");
     main.innerHTML = html;
+    updateAccountNav();
     if (previous.id === "write-in" && $("#write-in")) {
       $("#write-in").focus({ preventScroll: true });
       $("#write-in").setSelectionRange(
@@ -546,6 +691,9 @@ function accept(room) {
         (previous.dataset.id ? `[data-id="${previous.dataset.id}"]` : "");
       main.querySelector(selector)?.focus({ preventScroll: true });
     }
+  }
+  if (room.phase === "final" && !practice) {
+    account.recordCompletedRoom(room);
   }
   if (room.phase === "lobby") qr(room.code);
   if ($("#tally")) updateTally();
@@ -763,6 +911,49 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (action === "home") return location.replace(gameURL(look));
+  if (action === "openAccount") return openAccount();
+  if (action === "resetEmail") {
+    account.setFeedback({ notice: "", error: "", mailedTo: "" });
+    return;
+  }
+  if (action === "passkeyCreate") {
+    return void runAccountAction(
+      () => account.registerPasskey({ createSession: true }),
+      (r) =>
+        r?.adoptedHandle || r?.addedGames
+          ? "Account created! Your player name and recent games are saved."
+          : "Account created with your passkey.",
+    );
+  }
+  if (action === "passkeySignIn") {
+    return void runAccountAction(
+      () => account.signInWithPasskey(),
+      (r) =>
+        r?.addedGames
+          ? "Signed in! Your recent games have been merged into your account."
+          : "Signed in with your passkey.",
+    );
+  }
+  if (action === "addPasskey") {
+    return void runAccountAction(
+      () => account.registerPasskey({ createSession: false }),
+      "Passkey added to this device.",
+    );
+  }
+  if (action === "removePasskey") {
+    const id = b.dataset.keyId;
+    if (!id) return;
+    return void runAccountAction(
+      () => account.removePasskey(id),
+      "Passkey removed.",
+    );
+  }
+  if (action === "signOut") {
+    return void runAccountAction(
+      () => account.signOut(),
+      "Signed out. You can keep playing as a guest anytime.",
+    );
+  }
   if (action === "createForm" || action === "joinForm") {
     cue("wake");
     return showEntry(action === "joinForm");
@@ -862,6 +1053,15 @@ document.addEventListener("click", (e) => {
   act(action === "end" ? "reset" : action);
 });
 
+const arrivedSignedIn = params.has("signed-in");
+const arrivedSignInFailed = params.has("sign-in-failed") || params.has("error");
+const wantsAccount =
+  params.has("account") || arrivedSignedIn || arrivedSignInFailed;
+if (arrivedSignedIn || arrivedSignInFailed) {
+  history.replaceState(null, "", gameURL(look, "account"));
+}
+const accountReady = account.load({ syncIfNeeded: true });
+
 try {
   if (initialCode) key = localStorage.getItem(stored(initialCode));
 } catch {}
@@ -869,7 +1069,31 @@ if (key) {
   go("entry", '<p role="status">Finding your seat…</p>');
   sync();
 } else if (initialCode) showEntry(true, initialCode);
-else if (params.has("cast") && comic && look.players === "blurt") {
+else if (wantsAccount) {
+  renderAccount(true);
+  if (arrivedSignInFailed) {
+    account.setFeedback({
+      error:
+        "That sign-in link has expired or was already used. Ask for a fresh link below.",
+    });
+  } else if (arrivedSignedIn) {
+    accountReady.then((synced) => {
+      if (account.state.user) {
+        account.setFeedback({
+          notice:
+            synced?.adoptedHandle || synced?.addedGames
+              ? "You’re signed in! Your player name and recent games are saved to your account."
+              : "You’re signed in!",
+        });
+      } else {
+        account.setFeedback({
+          error:
+            "That sign-in link has expired or was already used. Ask for a fresh link below.",
+        });
+      }
+    });
+  }
+} else if (params.has("cast") && comic && look.players === "blurt") {
   go("cast", cast(muted));
   $(".gallery-link").hidden = true;
 } else if (params.has("practice")) {

@@ -29,6 +29,12 @@ const paths = {
   plus: '<path d="M5 12h14M12 5v14"/>',
   pencil: '<path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Zm10-10 4 4"/>',
   crown: '<path d="M3 6l5 5 4-7 4 7 5-5-2 11H5zm3 14h12"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>',
+  userCheck: '<circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 12-4.8M15 17l2 2 4-4"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M19 4l2 2"/>',
+  back: '<path d="M15 6 9 12l6 6"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
 };
 export const icon = (name) =>
   `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${paths[name]}</svg>`;
@@ -61,11 +67,11 @@ export const cast = (muted = false) => `<section class="troupe">
   <a class="primary" href="${gameURL(look)}">Play Tripwire</a>
   </section>`;
 
-export const entry = (join, code) => `<form id="entry" class="stage">
+export const entry = (join, code, savedHandle = "") => `<form id="entry" class="stage">
   <div class="eyebrow">${join ? "Join a room" : "Create a room"}</div>
   <h1>${join ? "Take a seat" : "Who’s hosting?"}</h1>
   ${join ? `<label>Room code<input required name="code" autocorrect="off" enterkeyhint="next" minlength="4" maxlength="4" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="ABCD" value="${esc(code.slice(0, 4))}"></label>` : "<p>Invite 3–7 friends once you have a code.</p>"}
-  <label>Your name<input required name="nickname" enterkeyhint="go" maxlength="24" autocomplete="nickname" placeholder="Name or nickname"></label>
+  <label>Your name<input required name="nickname" enterkeyhint="go" maxlength="24" autocomplete="nickname" placeholder="Name or nickname" value="${esc(savedHandle)}"></label>
   <button class="primary">${join ? "Join room" : "Create room"}</button>${btn("home", "Back", "bare")}
 </form>`;
 
@@ -212,7 +218,7 @@ function result(s, speaker, name) {
       .join("")}</div>`;
 }
 
-export function table(s, draft, style = look) {
+export function table(s, draft, style = look, account = null) {
   const lockLine = (people) => locks(people, style);
   const {
     phase,
@@ -287,7 +293,14 @@ export function table(s, draft, style = look) {
               btn("reset", "Return to lobby", "outline")
             : wait(`${name(host)} can deal again or reopen the lobby.`)
       }
-      ${!practice && players.some((p) => p.id === me) ? btn("shareScore", icon("share") + "Share my score", "bare") : ""}`);
+      ${!practice && players.some((p) => p.id === me) ? btn("shareScore", icon("share") + "Share my score", "bare") : ""}
+      ${
+        !practice && players.some((p) => p.id === me) && account?.signIn?.on
+          ? account.user
+            ? `<p class="saved-note">Saved to your account · ${btn("openAccount", "View history", "bare")}</p>`
+            : `<div class="upgrade-card"><div><strong>Save your games &amp; handle</strong><p>Carry your name and history across devices.</p></div>${btn("openAccount", "Save my games", "outline")}</div>`
+          : ""
+      }`);
   }
   if (!lineup.includes(me))
     return stage(
@@ -338,4 +351,239 @@ export function table(s, draft, style = look) {
   return stage(`${status}${result(s, speaker, name)}
     ${boss ? btn("next", next) : wait(last ? `${name(host)} will show the final scores.` : `Up next, ${name(lineup[turn + 1])}. ${name(host)} passes the turn.`)}
     ${board(s, leaders, name, style)}`);
+}
+
+function formatDate(ts) {
+  if (!ts) return "";
+  try {
+    return new Date(ts).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year:
+        new Date(ts).getFullYear() === new Date().getFullYear()
+          ? undefined
+          : "numeric",
+    });
+  } catch {
+    return "";
+  }
+}
+
+function gameHistoryList(games, style) {
+  return `<div class="history-list">${games
+    .map((g) => {
+      const place = g.won
+        ? g.tied
+          ? "Tied for 1st"
+          : "Won!"
+        : `#${g.rank} of ${g.players.length}`;
+      const when = formatDate(g.finishedAt);
+      return `<details class="history-item">
+        <summary>
+          ${seat(style, g.seat)}
+          <div class="history-main">
+            <div class="history-title">
+              <span class="${g.won ? "win-tag" : ""}">${place}</span>
+              <span>as <bdi>${esc(g.handle)}</bdi></span>
+            </div>
+            <div class="history-sub">Room ${esc(g.code)}${when ? ` · ${esc(when)}` : ""} · ${g.players.length} players</div>
+          </div>
+          <div class="history-score">${g.score}<small>${g.score === 1 ? "pt" : "pts"}</small></div>
+        </summary>
+        <div class="history-standings">
+          ${g.players
+            .map(
+              (p) =>
+                `<div class="line">${seat(style, p.seat)}<span class="grow"><bdi>${esc(p.name)}</bdi>${p.seat === g.seat ? " (you)" : ""}</span><b class="total">${p.score}</b></div>`,
+            )
+            .join("")}
+        </div>
+      </details>`;
+    })
+    .join("")}</div>`;
+}
+
+export function accountView(
+  account,
+  { recentRoom = "", offline = false, passkeysOk = false } = {},
+  style = look,
+) {
+  const busy = account.busy ? "disabled" : "";
+  const backHref = recentRoom
+    ? gameURL(style, "room=" + recentRoom)
+    : gameURL(style);
+  const backLabel = recentRoom
+    ? `Back to room ${esc(recentRoom)}`
+    : "Back to Tripwire";
+  const banners = `${
+    account.error
+      ? `<p class="account-banner warn" role="alert">${esc(account.error)}</p>`
+      : ""
+  }${
+    account.notice
+      ? `<p class="account-banner ok" role="status">${esc(account.notice)}</p>`
+      : ""
+  }`;
+
+  if (account.user) {
+    const { user, games, stats, handle } = account;
+    const totalWins = (stats?.wins || 0) + (stats?.ties || 0);
+    const avatarSeat = games[0]?.seat ?? 0;
+    const joined = formatDate(user.createdAt);
+    const hasEmail = Boolean(user.email);
+    const keys = user.passkeys || [];
+    const canRemoveKey = hasEmail || keys.length > 1;
+    const identitySub = hasEmail
+      ? esc(user.email)
+      : "Signed in with a passkey";
+
+    return `<section class="stage account-stage">
+      <div class="account-head">
+        <a class="bare account-back" href="${backHref}">${icon("back")}${backLabel}</a>
+        <div class="account-identity">
+          ${seat(style, avatarSeat)}
+          <div>
+            <h1>${handle ? `<bdi>${esc(handle)}</bdi>` : "Your <em>account</em>"}</h1>
+            <div class="account-meta">${identitySub}${joined ? ` · Joined ${esc(joined)}` : ""}</div>
+          </div>
+        </div>
+      </div>
+      ${banners}
+      <dl class="account-stats" aria-label="Lifetime stats">
+        <div><dt>Games</dt><dd>${stats?.games ?? 0}</dd></div>
+        <div><dt>Wins</dt><dd>${totalWins}</dd></div>
+        <div><dt>Best</dt><dd>${stats?.bestScore ?? 0}</dd></div>
+      </dl>
+      <div class="account-card">
+        <h2>Display name</h2>
+        <p>Pre-filled whenever you start or join a table on any device.</p>
+        <form id="handle-form" class="account-form">
+          <div class="handle-row">
+            <input name="handle" required maxlength="24" autocomplete="nickname" aria-label="Display name" placeholder="Your player name" value="${esc(handle || "")}">
+            <button type="submit" class="primary" ${busy}>Save</button>
+          </div>
+        </form>
+      </div>
+      <div class="account-card">
+        <h2>Game history</h2>
+        ${
+          games.length
+            ? `<p>Tap any game to see the full table standings.</p>${gameHistoryList(games, style)}`
+            : `<p>No completed games saved yet. Finish a game with friends and your final scores will appear here.</p>`
+        }
+      </div>
+      <div class="account-card">
+        <h2>Passkeys</h2>
+        <p>${
+          keys.length
+            ? "Sign in with one tap using Face ID, Touch ID, or your device PIN."
+            : "Add a passkey on this device to sign in without waiting for an email."
+        }</p>
+        ${
+          keys.length
+            ? `<div class="passkey-list">${keys
+                .map(
+                  (k) => `<div class="passkey-row">
+                    ${icon("key")}
+                    <div class="grow">
+                      <b>${esc(k.name)}</b>
+                      <small>${k.createdAt ? `Added ${esc(formatDate(k.createdAt))}` : "Active passkey"}</small>
+                    </div>
+                    ${
+                      canRemoveKey
+                        ? btn(
+                            "removePasskey",
+                            "Remove",
+                            "bare",
+                            `data-key-id="${esc(k.id)}" aria-label="Remove ${esc(k.name)}" ${busy}`,
+                          )
+                        : ""
+                    }
+                  </div>`,
+                )
+                .join("")}</div>`
+            : ""
+        }
+        ${
+          passkeysOk
+            ? btn(
+                "addPasskey",
+                icon("key") +
+                  (keys.length ? "Add another passkey" : "Add a passkey"),
+                "outline",
+                busy,
+              )
+            : `<p>Passkeys aren’t available in this browser.</p>`
+        }
+      </div>
+      <div class="account-footer-actions">
+        <a class="primary" href="${backHref}">${recentRoom ? `Back to room ${esc(recentRoom)}` : "Play Tripwire"}</a>
+        ${btn("signOut", icon("logout") + "Sign out", "outline", busy)}
+      </div>
+      <p class="note">Signing out clears this browser. Your name and game history stay safe in your account.</p>
+    </section>`;
+  }
+
+  const carryParts = [];
+  if (account.handle) carryParts.push(`handle “${esc(account.handle)}”`);
+  if (account.games.length)
+    carryParts.push(
+      `${account.games.length} recent ${account.games.length === 1 ? "game" : "games"}`,
+    );
+  const carryBanner = carryParts.length
+    ? `<div class="account-banner ok"><strong>Ready to carry over</strong>Your ${carryParts.join(" and ")} from this browser will join your account when you sign in.</div>`
+    : "";
+
+  let signInBody = "";
+  if (offline) {
+    signInBody = `<div class="account-card"><h2>You’re offline</h2><p>Reconnect to sign in or sync your account. Guest practice still works offline.</p></div>`;
+  } else if (!account.loaded) {
+    signInBody = `<p role="status">Checking account status…</p>`;
+  } else if (!account.signIn.on) {
+    signInBody = `<div class="account-card"><h2>Sign-in unavailable</h2><p>Optional accounts aren’t configured on this server. Instant guest tables work as usual.</p></div>`;
+  } else if (account.mailedTo) {
+    signInBody = `<div class="account-card" role="status">
+      <h2>Check your email</h2>
+      <p>We sent a one-time sign-in link to <strong>${esc(account.mailedTo)}</strong>. Open it within ten minutes on this device to finish signing in.</p>
+      ${btn("resetEmail", "Use a different email", "outline", busy)}
+    </div>`;
+  } else {
+    const emailCard = account.signIn.email
+      ? `<div class="account-card">
+          <h2>Sign in by email</h2>
+          <form id="email-signin" class="account-form">
+            <label>Email address<input required type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
+            <button type="submit" class="primary" ${busy}>${icon("mail")}Email me a sign-in link</button>
+          </form>
+          <p>No password needed. Works for both new and returning players.</p>
+        </div>`
+      : "";
+    const passkeyCard = passkeysOk
+      ? `<div class="account-card">
+          <h2>${account.signIn.email ? "Or use a passkey" : "Use a passkey"}</h2>
+          <p>Sign in with Face ID, Touch ID, or your device PIN—no email required.</p>
+          <div class="passkey-actions">
+            ${btn("passkeySignIn", icon("key") + "Sign in with a passkey", "outline", busy)}
+            ${btn("passkeyCreate", icon("userCheck") + "Create account with passkey", "outline", busy)}
+          </div>
+        </div>`
+      : "";
+    signInBody = emailCard + passkeyCard;
+  }
+
+  return `<section class="stage account-stage">
+    <div class="account-head">
+      <a class="bare account-back" href="${backHref}">${icon("back")}${backLabel}</a>
+      <h1>Save your <em>games</em></h1>
+      <p class="account-meta">Instant guest tables never need an account. Sign in to keep your player name and completed game history across devices.</p>
+    </div>
+    ${banners}
+    ${carryBanner}
+    ${signInBody}
+    ${
+      account.games.length
+        ? `<div class="account-card"><h2>Recent games here</h2><p>Saved on this browser until you sign in.</p>${gameHistoryList(account.games, style)}</div>`
+        : ""
+    }
+  </section>`;
 }

@@ -1,18 +1,43 @@
 {
   "name": "tripwire",
   "main": "worker.js",
-  "compatibility_date": "2026-09-01",
+  "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
-  "routes":[{"pattern":"tripwire.mistystep.io","custom_domain":true}],
-  "assets":{
-    "directory":"public",
-    "binding":"ASSETS",
-    "run_worker_first":["/film/tall.mp4","/film/wide.mp4"]
+  "routes": [{ "pattern": "tripwire.mistystep.io", "custom_domain": true }],
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/film/tall.mp4", "/film/wide.mp4"]
   },
-  "ai":{"binding":"AI"},
-  "durable_objects":{"bindings":[{"name":"ROOMS","class_name":"Table"}]},
-  "migrations":[{"tag":"v1","new_sqlite_classes":["Table"]}],
-  "observability":{"enabled":true},
-  "ratelimits":[{"name":"TRAFFIC","namespace_id":"473902","simple":{"limit":1440,"period":60}},{"name":"ENTRIES","namespace_id":"473901","simple":{"limit":25,"period":60}}]
+  "vars": {
+    "EMAIL_FROM": "tripwire@forms.mistystep.io"
+  },
+  "send_email": [{ "name": "EMAIL", "remote": true }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tripwire-auth",
+      "database_id": "3e9eaf06-87c5-40e4-b422-495fac661fe9",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Table" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Table"] }],
+  "observability": { "enabled": true },
+  "ratelimits": [
+    {
+      "name": "TRAFFIC",
+      "namespace_id": "473902",
+      "simple": { "limit": 1440, "period": 60 }
+    },
+    {
+      "name": "ENTRIES",
+      "namespace_id": "473901",
+      "simple": { "limit": 25, "period": 60 }
+    }
+  ]
 }

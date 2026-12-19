@@ -1,0 +1,446 @@
+/* Optional passwordless accounts and persistent game history.
+   Matches Tripwire's Blurt print craft and Manaburn light/dark tokens. */
+
+#account {
+  padding: 0 11px;
+  gap: 7px;
+  max-width: 170px;
+}
+#account span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#account .icon {
+  width: 19px;
+  height: 19px;
+}
+#account.signed-in {
+  color: var(--red);
+}
+#account.signed-in .icon {
+  stroke-width: 2.3;
+}
+
+.account-stage {
+  width: min(100% - 36px, 540px);
+  text-align: left;
+  align-items: stretch;
+  gap: 20px;
+}
+.account-stage p,
+.account-stage .account-meta,
+.account-stage .note {
+  align-self: stretch;
+  max-width: none;
+  text-align: left;
+}
+.account-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.account-back {
+  align-self: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0 2px;
+  font-size: 15px;
+  color: var(--quiet);
+}
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.account-identity .avatar {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+.account-identity h1 {
+  margin: 0;
+  line-height: 1;
+}
+.account-meta {
+  font-size: 15px;
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+}
+
+.account-banner {
+  padding: 13px 16px;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  background: var(--soft);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.comic .account-banner {
+  border-radius: 6px;
+  background: var(--plate);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.account-banner.ok {
+  border-color: var(--ink);
+  background: light-dark(#fff2b8, #443426);
+  color: var(--ink);
+}
+.account-banner.warn {
+  border-color: var(--red);
+  color: var(--ink);
+}
+.account-banner strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--soft);
+}
+.comic .account-card {
+  border: 2.5px solid var(--ink);
+  border-radius: 7px;
+  background: var(--plate);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.account-card h2 {
+  font-size: clamp(28px, 4vw, 36px);
+  line-height: 1.04;
+  margin: 0;
+}
+.account-card p {
+  font-size: 15px;
+  color: var(--quiet);
+  margin: 0;
+  align-self: stretch;
+  max-width: none;
+}
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.account-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.handle-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.handle-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  font-size: 17px;
+}
+.handle-row button {
+  flex: none;
+  min-height: 48px;
+  padding: 10px 20px;
+}
+.comic .handle-row button {
+  font-size: 20px;
+  padding: 10px 18px;
+}
+
+.passkey-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.passkey-actions button {
+  width: 100%;
+}
+
+.account-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--soft);
+}
+.comic .account-stats {
+  border: 2.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--plate);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.account-stats div {
+  padding: 12px 8px;
+  text-align: center;
+  border-right: 1px solid var(--line);
+}
+.account-stats div:last-child {
+  border-right: 0;
+}
+.account-stats dt {
+  font: 500 11px/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--quiet);
+}
+.account-stats dd {
+  margin: 4px 0 0;
+  font: 600 clamp(22px, 4vw, 28px)/1.1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.history-item {
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.comic .history-item {
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+}
+.history-item summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  min-height: 58px;
+  list-style: none;
+  width: 100%;
+}
+.history-item summary::-webkit-details-marker {
+  display: none;
+}
+.history-item summary .avatar {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+.history-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.history-title {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.history-title .win-tag {
+  color: var(--red);
+}
+.history-sub {
+  font: 500 12px/1.35 var(--mono);
+  color: var(--quiet);
+  letter-spacing: 0.03em;
+}
+.history-score {
+  font: 600 18px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  flex: none;
+  text-align: right;
+}
+.history-score small {
+  display: block;
+  font-size: 10px;
+  color: var(--quiet);
+  margin-top: 2px;
+}
+.history-standings {
+  border-top: 1px dashed var(--line);
+  padding: 6px 12px 10px;
+}
+.history-standings .line {
+  min-height: 40px;
+  font-size: 15px;
+}
+.history-standings .line:last-child {
+  border-bottom: 0;
+}
+.history-standings .line .avatar {
+  width: 28px;
+  height: 28px;
+}
+
+.passkey-list {
+  display: flex;
+  flex-direction: column;
+}
+.passkey-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.passkey-row:last-child {
+  border-bottom: 0;
+}
+.passkey-row .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.passkey-row small {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--mb-sans);
+  font-size: 13px;
+  color: var(--quiet);
+}
+.passkey-row button {
+  color: var(--red);
+  padding: 0 10px;
+}
+
+.account-footer-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.account-footer-actions > a,
+.account-footer-actions > button {
+  flex: 1 1 180px;
+}
+
+/* Final-screen guest upgrade callout (inline, non-blocking). */
+.upgrade-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--soft);
+  margin-top: 2px;
+}
+.comic .upgrade-card {
+  background: var(--plate);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.upgrade-card strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.upgrade-card p {
+  font-size: 14px;
+  color: var(--quiet);
+  margin: 0;
+}
+.upgrade-card button {
+  flex: none;
+  min-height: 46px;
+  padding: 8px 16px;
+}
+.comic .upgrade-card button {
+  font-size: 19px;
+  --push: 2px;
+}
+.saved-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.saved-note button {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 6px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--red);
+}
+
+@media (max-width: 760px) {
+  #account {
+    padding: 0;
+    max-width: none;
+  }
+  #account span {
+    display: none;
+  }
+  .account-stage {
+    width: min(100% - 28px, 504px);
+    gap: 16px;
+    padding: 10px 0 32px;
+  }
+  .account-card {
+    padding: 16px;
+    gap: 12px;
+  }
+  .handle-row {
+    flex-direction: column;
+  }
+  .handle-row button {
+    width: 100%;
+  }
+  .upgrade-card {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .upgrade-card button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .account-stage {
+    width: min(100% - 24px, 504px);
+  }
+  .account-identity .avatar {
+    width: 46px;
+    height: 46px;
+  }
+  .account-stats dd {
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 360px) {
+  header {
+    padding-inline: 6px;
+  }
+  .comic .logo {
+    font-size: 18px;
+  }
+  .comic #play {
+    gap: 3px;
+    min-width: 44px;
+    padding-inline: 2px;
+  }
+}

@@ -28,9 +28,13 @@ The custom title and characters are SVG. [Bangers by Vernon Adams](https://githu
 
 Each edition in `public/editions/` defines original SVG artwork and two palettes. The `look` parameter names a base edition, optionally followed by overrides in the order above, separated by dots. Omitted parts inherit the cover edition. Links and QR codes carry that choice. Joining by typing a code keeps the joining player’s own design. Rooms never store an edition or a favorite.
 
+## Optional player accounts
+
+Players never need an account to create or join a Tripwire table. Returning players can optionally sign in via a one-time email link (Cloudflare Email Sending) or a device passkey (Better Auth over D1 `tripwire-auth`) to carry their display handle, seen topics, and completed game summaries across devices. Guests who finish a game can upgrade in one tap and keep their handle and recent session history. Table turns in Durable Objects never touch D1.
+
 ## Development
 
-Use Node 24. Run `npm ci`, `npm test`, then `npm run dev -- --local` for offline judging. Omit `--local` only for an authorized live model check. Open separate browser profiles for different seats. Check the revision at `/api/health`.
+Use Node 24. Run `npm ci`, `npx wrangler d1 migrations apply tripwire-auth --local`, `npm test`, then `npm run dev -- --local` for offline judging. Omit `--local` only for an authorized live model check. Open separate browser profiles for different seats. Check the revision at `/api/health`.
 
 The Worker routes a room code to a single SQLite Durable Object. [Parlor](vendor/parlor/UPSTREAM) owns name, code, seat, presence, host and match selection policies. A random key per room restores a seat on refresh. The server projects private views and enforces the deadline. The table settles speech. Rooms expire after four hours.
 
@@ -40,7 +44,7 @@ Clients advertise support for five-second turns. Only a new game in which everyo
 
 ## Release
 
-From an authorized shell run `npm run deploy -- --var RELEASE:$(git rev-parse HEAD)` on the tested commit. Verify the health revision and play a complete game through a rematch. Check both durations, a reload, duplicate predictions, a steal and an off-list answer. Use Wrangler rollback to the preceding compatible version if needed. Keep the Table binding, migration history and stored rooms intact.
+From an authorized shell run `npx wrangler d1 migrations apply tripwire-auth --remote` and `npm run deploy -- --var RELEASE:$(git rev-parse HEAD)` on the tested commit. Verify the health revision and play a complete game through a rematch. Check both durations, a reload, duplicate predictions, a steal and an off-list answer. Use Wrangler rollback to the preceding compatible version if needed. Keep the Table binding, migration history and stored rooms intact.
 
 ## Phones and offline practice
 
