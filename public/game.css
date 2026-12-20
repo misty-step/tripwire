@@ -1069,12 +1069,21 @@ body:not([data-view="home"]) #scene {
 }
 footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0 16px;
   padding: 0 var(--pad);
   min-height: var(--bottom);
   color: var(--quiet);
   position: relative;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 16px;
 }
 footer a {
   font-size: 13px;
@@ -1093,7 +1102,7 @@ body[data-view="table"] .gallery-link {
   display: none;
 }
 body[data-view="table"] footer {
-  justify-content: center;
+  justify-content: space-between;
 }
 #play {
   padding-inline: 8px;

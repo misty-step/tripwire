@@ -215,10 +215,23 @@ body:has(dialog[open]) {
     padding-block: 6px 10px;
   }
   footer {
-    padding-inline: 14px;
+    padding: 0 12px;
+    gap: 0 10px;
   }
+  .footer-links {
+    gap: 0 10px;
+  }
+  .footer-links a,
   footer [data-act="install"] {
     font-size: 12px;
+  }
+  .comic footer .studio {
+    font-size: 12px;
+    gap: 4px;
+  }
+  footer .studio .mark {
+    width: 18px;
+    height: 18px;
   }
   .comic .stage.predict .grid {
     gap: 8px;
@@ -243,8 +256,9 @@ body:has(dialog[open]) {
     width: 17px;
   }
   .gallery-link,
+  .footer-links a,
   footer [data-act="install"] {
-    font-size: 11px;
+    font-size: 12px;
   }
   .comic .invite-actions button {
     font-size: 18px;

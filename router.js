@@ -1,4 +1,5 @@
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
+import pkg from "./package.json" with { type: "json" };
 import { serveFilm } from "./media.js";
 import {
   createAuth,
@@ -202,14 +203,18 @@ export async function routeRequest(request, env) {
     (request.method === "GET" || request.method === "HEAD")
   )
     return serveFilm(request, env.ASSETS);
-  if (url.pathname === "/api/health")
+  if (url.pathname === "/api/health") {
+    const version = env.RELEASE_VERSION || `v${pkg.version}`;
     return reply({
       service: "tripwire",
       status: "ok",
       environment: env.RELEASE ? "production" : "local",
+      version,
+      releaseVersion: version,
       release: env.RELEASE || "dev",
       signIn: signInStatus(env),
     });
+  }
   if (url.pathname.startsWith("/api/auth/")) {
     const status = signInStatus(env);
     if (!status.on) return reply({ error: "Sign-in isn’t set up here." }, 503);

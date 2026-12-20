@@ -30,7 +30,12 @@ test("a saved game opens home and serves correctly sized icons", () => {
     assert.equal(png.readUInt32BE(16) + "x" + png.readUInt32BE(20), sizes);
     assert.equal(png[25], 2); // Opaque truecolor with system-supplied corners.
   }
-  for (const html of ["index.html", "playground.html"]) {
+  for (const html of [
+    "index.html",
+    "playground.html",
+    "privacy.html",
+    "terms.html",
+  ]) {
     const page = file(html).toString();
     for (const url of [
       "apple-touch-icon.png",

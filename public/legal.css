@@ -1,0 +1,366 @@
+/* Standalone legal pages (/privacy and /terms).
+   Matches Tripwire's native Blurt comic print palette and Manaburn Light/Dark tokens:
+   subtle halftone edges framing quiet reading space behind words. */
+
+body.legal {
+  --paper: light-dark(#fff0d3, #221826);
+  --ink: light-dark(#261924, #fff0da);
+  --a: light-dark(#fa4138, #ff5948);
+  --b: light-dark(#ffcc35, #ffc83f);
+  --c: light-dark(#ff94af, #ffa1c3);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--paper);
+}
+
+body.legal::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--a) 22%, transparent) 1.6px,
+      transparent 1.9px
+    ),
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--ink) 12%, transparent) 1.1px,
+      transparent 1.4px
+    );
+  background-size: 20px 20px, 12px 12px;
+  background-position: 0 0, 6px 6px;
+  mask-image: linear-gradient(
+    to right,
+    black 0%,
+    transparent 18%,
+    transparent 82%,
+    black 100%
+  );
+}
+
+.legal header {
+  gap: 12px;
+}
+
+.legal .logo {
+  flex-shrink: 0;
+}
+
+.legal .logo .emblem {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+
+.legal .toolbar {
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.legal .toolbar .bare {
+  padding: 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.legal .legal-play {
+  min-height: 44px;
+  padding: 8px 18px;
+  font-size: 20px;
+  --push: 3px;
+  white-space: nowrap;
+}
+
+.legal main {
+  flex: 1;
+  display: block;
+  min-height: auto;
+  padding: 16px 16px 56px;
+}
+
+.legal-shell {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mb-gap-sections, 24px);
+}
+
+.legal-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 8px;
+}
+
+.legal-hero h1 {
+  font-size: clamp(46px, 6.4vw, 72px);
+  line-height: 1;
+  letter-spacing: 0.025em;
+  text-wrap: balance;
+}
+
+.legal-lead {
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink);
+  max-width: 56ch;
+}
+
+.legal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--line);
+  font: 500 13px/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+}
+
+.legal-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--mb-card-padding, 16px) 20px;
+  border: 2.5px solid var(--ink);
+  border-radius: 7px;
+  background: light-dark(#fff2b8, #3d2c3f);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.legal-summary h2 {
+  font-size: 28px;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.legal-summary ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 1.52;
+}
+
+.legal-summary li::marker {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.legal-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 4px 0;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.legal-toc a {
+  min-height: 44px;
+  padding: 6px 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+
+@media (hover: hover) {
+  .legal-toc a:hover {
+    color: var(--red);
+  }
+}
+
+.legal-prose {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 28px;
+  border: 2.5px solid var(--ink);
+  border-radius: 7px;
+  background: var(--plate);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.legal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 0;
+  border-top: 1.5px dashed var(--line);
+  scroll-margin-top: 20px;
+}
+
+.legal-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.legal-section:last-child {
+  padding-bottom: 0;
+}
+
+.legal-section h2 {
+  font-size: clamp(26px, 3.6vw, 32px);
+  line-height: 1.08;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.legal-section p {
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--ink);
+  max-width: 64ch;
+}
+
+.legal-section ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 64ch;
+}
+
+.legal-section li::marker {
+  color: var(--red);
+}
+
+.legal-prose a {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  font-weight: 600;
+  color: var(--red);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  user-select: text;
+}
+
+.legal-prose a:hover {
+  color: var(--ink);
+}
+
+.legal-prose a:active {
+  transform: none;
+}
+
+.legal-prose code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.legal-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.legal-switch p {
+  font-size: 15px;
+  color: var(--quiet);
+  max-width: 44ch;
+}
+
+.legal-switch-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.legal-switch .outline,
+.legal-switch .primary {
+  min-height: 46px;
+  padding: 8px 18px;
+  font-size: 20px;
+  --push: 3px;
+}
+
+.legal footer a[aria-current="page"] {
+  color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 760px) {
+  body.legal::before {
+    mask-image: linear-gradient(
+      to right,
+      black 0%,
+      transparent 7%,
+      transparent 93%,
+      black 100%
+    );
+    opacity: 0.55;
+  }
+
+  .legal main {
+    padding: 8px 14px 36px;
+  }
+
+  .legal-lead {
+    font-size: 17px;
+  }
+
+  .legal-summary {
+    padding: 16px;
+  }
+
+  .legal-prose {
+    padding: 18px 16px;
+  }
+
+  .legal-section {
+    padding: 16px 0;
+  }
+
+  .legal .legal-play {
+    font-size: 18px;
+    padding: 7px 14px;
+  }
+
+  .legal .logo .emblem {
+    width: 34px;
+    height: 34px;
+  }
+
+  .legal-switch-links {
+    width: 100%;
+  }
+
+  .legal-switch-links a {
+    flex: 1 1 140px;
+  }
+}
+
+@media (max-width: 380px) {
+  .legal header {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+
+  .legal .toolbar {
+    gap: 4px;
+  }
+
+  .legal .toolbar .bare {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+
+  .legal .legal-play {
+    font-size: 17px;
+    padding: 6px 12px;
+  }
+}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 — 2026-12-20
+
+Published standalone Privacy Policy (`/privacy`) and Terms of Service (`/terms`) pages in Tripwire's Blurt visual theme, added the repository MIT `LICENSE`, published the live release version on `/api/health`, and refreshed vendored Manaburn and Parlor dependencies.
+
+- Added standalone `/privacy` (`public/privacy.html`) and `/terms` (`public/terms.html`) pages styled with Tripwire's Blurt palette and Manaburn Light/Dark tokens (`public/legal.css`), linked from the main and playground footers with 390px/320px phone ergonomics.
+- Reflected Tripwire's actual product behavior in plain English: instant guest tables with 4-hour room expiry, no voice capture or ad tracking, optional passwordless email-link and passkey accounts (Better Auth on Cloudflare D1), unlabeled write-in matching helper, fair-play rules, State of Tennessee governing law, and honest manual account-deletion instructions via `hello@mistystep.io`.
+- Added root MIT `LICENSE` (`Copyright (c) 2026 Misty Step`).
+- Added semantic `version` and `releaseVersion` (`v1.2.0`) to `/api/health` alongside the commit `release` SHA (`package.json`, `router.js`).
+- Refreshed vendored Manaburn (`76431a8`) and Parlor (`bb55df3`) to latest `master` and updated the offline service worker snapshot.
+
 ## 1.1.0 — 2026-12-19
 
 Players can now optionally create a passwordless Tripwire account to keep their display name, seen topics, and completed game history across devices—while instant guest tables stay completely untouched.
