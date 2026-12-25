@@ -78,8 +78,20 @@ export function reserve(storage, now, n) {
   return true;
 }
 
-// Never hold up a game for a model. Ignore missing, uncertain or late results.
-// Re-read after the await so concurrent changes to the table always win.
+function sameActiveTurn(current, turn, nowMs) {
+  return (
+    Boolean(current) &&
+    (current.phase === "talk" || current.phase === "judge") &&
+    current.ends === turn.ends &&
+    current.turn === turn.turn &&
+    current.cycle === turn.cycle &&
+    !(current.expires <= nowMs)
+  );
+}
+
+// Never hold up a game for a model. Allow in-flight results that finish after
+// the clock ends to merge into judging on the same turn, while rejecting stale,
+// scored, or expired tables. Re-read after awaits so concurrent changes win.
 export async function suggest(env, db, turn, topic, words, pending) {
   try {
     if (!env.AI || !pending.length) return;
@@ -90,22 +102,21 @@ export async function suggest(env, db, turn, topic, words, pending) {
       ))
     )
       return;
-    if (Date.now() >= turn.ends) return;
+    const before = db.get("table");
+    if (before && !sameActiveTurn(before, turn, Date.now())) return;
     const response = await env.AI.run(
       "@cf/cloudflare/clef-2",
       decision(topic, words, pairs),
     );
     const likely = pairs.filter((pair) => probability(response, pair) >= 0.86);
-    if (!likely.length || Date.now() >= turn.ends) return;
+    if (!likely.length) return;
     const now = db.get("table");
-    if (
-      now?.phase !== "talk" ||
-      now.ends !== turn.ends ||
-      now.turn !== turn.turn ||
-      now.cycle !== turn.cycle
-    )
-      return;
-    now.suggestions.push(...likely);
+    if (!sameActiveTurn(now, turn, Date.now())) return;
+    const existing = Array.isArray(now.suggestions) ? now.suggestions : [];
+    const seen = new Set(existing.map(([a, b]) => `${a}:${b}`));
+    const fresh = likely.filter(([a, b]) => !seen.has(`${a}:${b}`));
+    if (!fresh.length) return;
+    now.suggestions = [...existing, ...fresh];
     db.put("table", now);
   } catch {
     // Only the manual ruling and built-in suggestions are needed to play.

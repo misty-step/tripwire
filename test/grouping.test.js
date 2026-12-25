@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { move, newRoom } from "../game.js";
 import { deck } from "../deck.js";
 import { awards } from "../public/rules.js";
-import { table } from "../public/views.js";
+import { judgeOffers, table } from "../public/views.js";
 import {
   candidates,
   decision,
@@ -200,8 +200,11 @@ test("model responses cannot overwrite scores, stale turns, other players or exp
     null,
     { ...turn, turn: 1 },
     { ...turn, cycle: 2 },
-    { ...turn, phase: "judge" },
+    { ...turn, phase: "reveal" },
+    { ...turn, phase: "lobby" },
+    { ...turn, phase: "predict" },
     { ...turn, ends: 1 },
+    { ...turn, expires: Date.now() - 1 },
   ]) {
     current = newer;
     await hint();
@@ -231,4 +234,80 @@ test("suggestion budget counters reset monthly and store no submitted words", ()
   assert.equal(reserve(db, 0, 1), false);
   assert.ok(reserve(db, 32 * 86400000, 8));
   assert.deepEqual(saved.get("usage"), { month: "1970-02", used: 8 });
+});
+
+test("late AI synonym resolution after 5s Rush clock expires merges cleanly into judging without duplicates", async () => {
+  const ended = Date.now() - 1200;
+  const turn = {
+    cycle: 1,
+    turn: 0,
+    ends: ended,
+    expires: Date.now() + 60000,
+    phase: "talk",
+    suggestions: [[0, 8]],
+  };
+  let current = {
+    ...structuredClone(turn),
+    phase: "judge",
+    host: 2,
+    suggestions: [[0, 8]],
+  };
+  let writes = 0;
+  const env = {
+    ROOMS: { getByName: () => ({ reserveComparisons: () => true }) },
+    AI: {
+      run: async () => ({
+        answers: {
+          AI: { type: "noul", noul: 0.94 },
+          BJ: { type: "noul", noul: 0.91 },
+          CJ: { type: "noul", noul: 0.52 },
+        },
+      }),
+    },
+  };
+  const db = {
+    get: () => current,
+    put: (_key, v) => {
+      writes++;
+      current = v;
+    },
+  };
+  await suggest(
+    env,
+    db,
+    turn,
+    "Pairs",
+    [...deck[9].words, "sneakers", "high tops"],
+    [
+      [0, 8],
+      [1, 9],
+      [2, 9],
+    ],
+  );
+  assert.equal(writes, 1);
+  assert.deepEqual(current.suggestions, [
+    [0, 8],
+    [1, 9],
+  ]);
+  assert.equal(current.host, 2);
+  // Rendering offers reflects the late suggestion and hides already-grouped pairs.
+  const view = {
+    words: [...deck[9].words, "sneakers", "high tops"],
+    suggestions: current.suggestions,
+  };
+  const html = judgeOffers(view, { groups: [[0, 8]] });
+  assert.match(html, /high tops/);
+  assert.doesNotMatch(html, /sneakers/);
+
+  // Once the host scores into reveal, another late response cannot write.
+  current = { ...structuredClone(current), phase: "reveal" };
+  await suggest(
+    env,
+    db,
+    turn,
+    "Pairs",
+    [...deck[9].words, "sneakers", "high tops"],
+    [[1, 9]],
+  );
+  assert.equal(writes, 1);
 });

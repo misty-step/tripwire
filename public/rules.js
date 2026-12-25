@@ -14,17 +14,138 @@ export function key(word) {
     .trim();
 }
 
-// Match common English plurals in either direction. Do not stem arbitrary
-// words or fuzzy-match guesses with similar spellings.
+// Deterministic English irregular plurals (singular -> accepted plural forms).
+// Used on whole words and the final token of multi-word answers.
+const irregularForms = {
+  knife: ["knives"],
+  leaf: ["leaves"],
+  life: ["lives"],
+  loaf: ["loaves"],
+  wolf: ["wolves"],
+  werewolf: ["werewolves"],
+  scarf: ["scarves", "scarfs"],
+  shelf: ["shelves"],
+  bookshelf: ["bookshelves"],
+  half: ["halves"],
+  calf: ["calves"],
+  elf: ["elves"],
+  wife: ["wives"],
+  thief: ["thieves"],
+  hoof: ["hooves", "hoofs"],
+  dwarf: ["dwarves", "dwarfs"],
+  wharf: ["wharves", "wharfs"],
+  self: ["selves"],
+  themself: ["themselves"],
+  mouse: ["mice"],
+  louse: ["lice"],
+  tooth: ["teeth"],
+  foot: ["feet"],
+  goose: ["geese"],
+  person: ["people", "persons"],
+  child: ["children"],
+  man: ["men"],
+  woman: ["women"],
+  doorman: ["doormen"],
+  snowman: ["snowmen"],
+  fisherman: ["fishermen"],
+  fireman: ["firemen"],
+  policeman: ["policemen"],
+  mailman: ["mailmen"],
+  gentleman: ["gentlemen"],
+  caveman: ["cavemen"],
+  chairman: ["chairmen"],
+  salesman: ["salesmen"],
+  businessman: ["businessmen"],
+  spokesman: ["spokesmen"],
+  workman: ["workmen"],
+  watchman: ["watchmen"],
+  policewoman: ["policewomen"],
+  businesswoman: ["businesswomen"],
+  chairwoman: ["chairwomen"],
+  spokeswoman: ["spokeswomen"],
+  ox: ["oxen"],
+  die: ["dice"],
+  cactus: ["cacti", "cactuses"],
+  octopus: ["octopi", "octopuses"],
+  fungus: ["fungi", "funguses"],
+  alumnus: ["alumni"],
+  focus: ["foci", "focuses"],
+  nucleus: ["nuclei"],
+  radius: ["radii", "radiuses"],
+  bus: ["buses", "busses"],
+  quiz: ["quizzes"],
+  mango: ["mangoes", "mangos"],
+  hero: ["heroes"],
+  volcano: ["volcanoes", "volcanos"],
+  echo: ["echoes"],
+  torpedo: ["torpedoes"],
+  mosquito: ["mosquitoes", "mosquitos"],
+  tornado: ["tornadoes", "tornados"],
+  buffalo: ["buffaloes", "buffalos"],
+  domino: ["dominoes", "dominos"],
+  flamingo: ["flamingoes", "flamingos"],
+  halo: ["haloes", "halos"],
+  zero: ["zeroes", "zeros"],
+  avocado: ["avocadoes", "avocados"],
+  potato: ["potatoes"],
+  tomato: ["tomatoes"],
+  antenna: ["antennae", "antennas"],
+  larva: ["larvae"],
+  crisis: ["crises"],
+  oasis: ["oases"],
+  thesis: ["theses"],
+  analysis: ["analyses"],
+  index: ["indices", "indexes"],
+  appendix: ["appendices", "appendixes"],
+  matrix: ["matrices", "matrixes"],
+  phenomenon: ["phenomena"],
+  criterion: ["criteria"],
+  bacterium: ["bacteria"],
+};
+const irregularPlural = new Map();
+const irregularSingular = new Map();
+for (const [singular, plurals] of Object.entries(irregularForms)) {
+  irregularPlural.set(singular, plurals[0]);
+  for (const form of plurals) irregularSingular.set(form, singular);
+}
+
+function splitTail(word) {
+  const i = word.lastIndexOf(" ");
+  return i < 0 ? ["", word] : [word.slice(0, i + 1), word.slice(i + 1)];
+}
+function singularize(word) {
+  const [head, tail] = splitTail(word);
+  return head + (irregularSingular.get(tail) ?? tail);
+}
+function compact(word) {
+  return word.replace(/\s+/g, "");
+}
+
+// Match common and irregular English plurals in either direction, plus
+// spaced/closed compounds (e.g. "ice cream" vs "icecream"). Do not stem
+// arbitrary words or fuzzy-match guesses with similar spellings.
 export function plural(word) {
-  if (/[^aeiou]y$/.test(word)) return word.slice(0, -1) + "ies";
-  if (/(s|x|z|ch|sh|tomato|potato)$/.test(word)) return word + "es";
-  return word + "s";
+  const [head, tail] = splitTail(word);
+  if (irregularPlural.has(tail)) return head + irregularPlural.get(tail);
+  if (/[^aeiou]y$/.test(tail)) return head + tail.slice(0, -1) + "ies";
+  if (/(s|x|z|ch|sh)$/.test(tail)) return head + tail + "es";
+  return head + tail + "s";
+}
+function eqOrPlural(a, b) {
+  return a === b || plural(a) === b || plural(b) === a;
 }
 export function sameAnswer(a, b) {
   const x = key(a),
     y = key(b);
-  return x === y || plural(x) === y || plural(y) === x;
+  if (!x || !y) return x === y;
+  if (eqOrPlural(x, y)) return true;
+  const sx = singularize(x),
+    sy = singularize(y);
+  if (eqOrPlural(sx, sy)) return true;
+  const cx = compact(sx),
+    cy = compact(sy);
+  if (eqOrPlural(cx, cy)) return true;
+  return eqOrPlural(singularize(cx), singularize(cy));
 }
 
 // Keep the eight stable quick-pick IDs. Extra IDs depend only on the text,

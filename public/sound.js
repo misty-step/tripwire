@@ -1,9 +1,56 @@
 // Short, inharmonic string partials. Nothing runs between gestures and cues.
-let context, bus;
+let context, bus, queued, resuming;
+const STALE_MS = 600;
 export let muted = false;
 try {
   muted = localStorage.getItem("tripwire.mute") === "yes";
 } catch {}
+
+function canPlay() {
+  return !muted && Boolean(bus) && context?.state === "running" && !document.hidden;
+}
+
+function flush() {
+  const next = queued;
+  queued = null;
+  if (!next || !canPlay() || Date.now() - next.at > STALE_MS) return;
+  next.play();
+}
+
+function resume() {
+  if (!context || context.state === "running" || resuming) return;
+  try {
+    const p = context.resume();
+    if (p && typeof p.then === "function") {
+      resuming = p.then(
+        () => {
+          resuming = null;
+          flush();
+        },
+        () => {
+          resuming = null;
+          queued = null;
+        },
+      );
+    } else {
+      flush();
+    }
+  } catch {
+    resuming = null;
+    queued = null;
+  }
+}
+
+function scheduleSound(play) {
+  if (muted || !bus || document.hidden) return;
+  if (context.state === "running") {
+    queued = null;
+    play();
+    return;
+  }
+  queued = { play, at: Date.now() };
+  resume();
+}
 
 export function unlock() {
   if (muted || !window.AudioContext) return;
@@ -14,7 +61,7 @@ export function unlock() {
       bus.gain.value = 0.56;
       bus.connect(context.destination);
     }
-    if (context.state !== "running") context.resume().catch(() => {});
+    if (context.state !== "running") resume();
   } catch {
     /* The visual game always works without audio. */
   }
@@ -26,6 +73,7 @@ export function toggle() {
     localStorage.setItem("tripwire.mute", muted ? "yes" : "no");
   } catch {}
   if (muted) {
+    queued = null;
     if (bus) bus.gain.setTargetAtTime(0, context.currentTime, 0.007);
   } else {
     unlock();
@@ -105,8 +153,11 @@ const calls = {
   ],
 };
 export function cue(name) {
-  if (muted || !bus || context.state !== "running" || document.hidden) return;
-  for (const note of calls[name]) strike(...note);
+  if (!calls[name]) return;
+  scheduleSound(() => {
+    if (!canPlay()) return;
+    for (const note of calls[name]) strike(...note);
+  });
 }
 
 // A little vocal register for the cover and cast only. Each vowel has its
@@ -145,11 +196,10 @@ const mouths = [
 ];
 let lastVoice,
   lastTap = -1;
-export function blurt(index) {
-  if (muted || !bus || context.state !== "running" || document.hidden) return;
+function playBlurt(index) {
+  if (!canPlay()) return;
   const now = context.currentTime;
-  if (!Number.isInteger(index) || !mouths[index] || now - lastTap < 0.06)
-    return;
+  if (now - lastTap < 0.06) return;
   lastTap = now;
   // Release the previous phrase, even if its second syllable hasn't fired.
   lastVoice?.gain.setTargetAtTime(0, now, 0.005);
@@ -196,4 +246,8 @@ export function blurt(index) {
     tone.start(start);
     tone.stop(start + duration + 0.001);
   }
+}
+export function blurt(index) {
+  if (!Number.isInteger(index) || !mouths[index]) return;
+  scheduleSound(() => playBlurt(index));
 }

@@ -117,3 +117,50 @@ test("legacy reveal can account for a miss and a word nobody chose", () => {
     ["safe", "other", "miss", "miss"],
   );
 });
+
+test("listeners keep Check my pick during talk without exposing words or other seats", () => {
+  const { play } = game();
+  const quickWord = play(1).words[0];
+  play(1, "pick", { word: 0 });
+  play(2, "pick", { word: "My <Secret> Pick" });
+  // Host closes picks early before player 3 locks in.
+  play(0, "close");
+  const speakerTalk = play(0, "speak", { rush: true });
+  assert.equal(speakerTalk.pickWord, undefined);
+  assert.equal(speakerTalk.words, undefined);
+  assert.doesNotMatch(table(speakerTalk, {}), /Check my pick/);
+
+  const listenerQuick = play(1);
+  assert.equal(listenerQuick.words, undefined);
+  assert.equal(listenerQuick.pickWord, quickWord);
+  const quickHtml = table(listenerQuick, {});
+  assert.match(quickHtml, /Check my pick/);
+  assert.match(quickHtml, new RegExp(quickWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+
+  const listenerWriteIn = play(2);
+  assert.equal(listenerWriteIn.words, undefined);
+  assert.equal(listenerWriteIn.pickWord, "My <Secret> Pick");
+  const writeInHtml = table(listenerWriteIn, {});
+  assert.match(writeInHtml, /Check my pick/);
+  assert.match(writeInHtml, /My &lt;Secret&gt; Pick/);
+  assert.doesNotMatch(writeInHtml, /<Secret>/);
+
+  const missedListener = play(3);
+  assert.equal(missedListener.pickWord, undefined);
+  assert.doesNotMatch(table(missedListener, {}), /Check my pick/);
+
+  // Practice-mode listener during talk also keeps Check my pick.
+  const practiceHtml = table(
+    {
+      ...listenerQuick,
+      practice: true,
+      pickWord: undefined,
+      words: ["plane", "bee", "bat", "bird", "kite", "balloon", "rocket", "fly"],
+      pick: 3,
+      script: ["bird", "plane", "butterfly"],
+    },
+    {},
+  );
+  assert.match(practiceHtml, /Check my pick/);
+  assert.match(practiceHtml, /bird/);
+});

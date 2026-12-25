@@ -155,11 +155,10 @@ export function grouping(s, draft) {
     ${btn("dismiss", "Cancel", "bare")}</div>`;
 }
 
-function judge(s, draft) {
-  const count = draft.heard.size + draft.other;
+export function judgeOffers(s, draft = {}) {
   const groups = draft.groups ?? [];
   const folded = groups.flat();
-  const offers = (s.suggestions ?? [])
+  return (s.suggestions ?? [])
     .map(([a, b], i) =>
       folded.includes(a) || folded.includes(b)
         ? ""
@@ -171,9 +170,14 @@ function judge(s, draft) {
     .filter(Boolean)
     .slice(0, 2)
     .join("");
+}
+
+function judge(s, draft) {
+  const count = draft.heard.size + draft.other;
+  const offers = judgeOffers(s, draft);
   return `<h1>What counted?</h1><p class="topic">${esc(s.prompt)}</p>
     <p>Tap what you heard. Add any others below.</p>
-    ${offers}
+    <div class="offers" aria-live="polite">${offers}</div>
     ${grid(s.words, "heard", draft)}
     ${btn("group", icon("link") + "Group words", "bare group-link")}
     <div class="counter"><label for="extra">Off-list answers</label>${btn("less", icon("minus"), "outline", 'aria-label="Remove off-list answer"')}
@@ -253,10 +257,16 @@ export function table(s, draft, style = look, account = null) {
     : name(speaker) + (past ? " spoke" : " speaks");
   const status = `<div class="eyebrow">${style.players === "blurt" && speaker !== undefined ? seat(style, speaker) : ""}${turnLabel} <i></i> <span>${role}</span></div>`;
   const seats = `<p class="seals" aria-live="polite">${icon("lock")} <span><span class="sealed-count">${locked}</span> of ${listeners.length} locked in</span></p>`;
+  const myWord =
+    words && pick !== undefined
+      ? words[pick]
+      : typeof s.pickWord === "string"
+        ? s.pickWord
+        : undefined;
   const secret =
-    !words || pick === undefined
+    myWord === undefined
       ? ""
-      : `<details class="secret"><summary><span>Check my pick</span><span>Hide my pick</span></summary><strong dir="auto">${esc(words[pick])}</strong></details>`;
+      : `<details class="secret"><summary><span>Check my pick</span><span>Hide my pick</span></summary><strong dir="auto">${esc(myWord)}</strong></details>`;
   const speed =
     s.seconds === 5 ? "Five seconds · +1 for all three" : "Eight seconds";
   const controls =
@@ -338,7 +348,7 @@ export function table(s, draft, style = look, account = null) {
   if (phase === "talk")
     return stage(`${status}${title}${dial(s.seconds, style)}
     ${s.script ? '<p id="script" aria-live="polite"></p>' : `<p>${mine ? "Say three out loud!" : "Listen for three answers."}</p>`}
-    <p class="note">${speed}</p>`);
+    <p class="note">${speed}</p>${mine ? "" : secret}`);
   if (phase === "judge") {
     if (boss && !s.script) return stage(`${status}${judge(s, draft)}`);
     return stage(`${status}<h1>Time’s <em>up.</em></h1>

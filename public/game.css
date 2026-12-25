@@ -1202,6 +1202,14 @@ dialog a:not(.primary, .bare, .outline) {
 }
 
 /* Rulings share the regular answer grid. */
+.offers {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+.offers:empty {
+  display: none;
+}
 .offer,
 .joined {
   display: flex;
