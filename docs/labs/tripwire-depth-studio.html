@@ -1,0 +1,3390 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffcc35'/%3E%3Ccircle cx='32' cy='34' r='20' fill='%23fa4138' stroke='%23261924' stroke-width='4'/%3E%3C/svg%3E" />
+  <title>Tripwire #depth Studio — 5 Playable Tactile Directions &amp; Empirical Codebase Audit</title>
+  <style>
+:root {
+  --paper: #fff0d3;
+  --surface: #fff7e6;
+  --card: #fffaf0;
+  --card-alt: #f9e6c1;
+  --ink: #261924;
+  --muted: #665162;
+  --line: rgba(38, 25, 36, 0.22);
+  --line-strong: #261924;
+  --vermilion: #fa4138;
+  --vermilion-ink: #ffffff;
+  --gold: #ffcc35;
+  --gold-ink: #261924;
+  --pink: #ff94af;
+  --teal: #15a8a3;
+  --lime: #6aa818;
+  --violet: #7c4fe0;
+  --shadow: #261924;
+  --ok-bg: #e7f6d6;
+  --ok-ink: #245208;
+  --warn-bg: #ffe5cc;
+  --warn-ink: #7a3100;
+  --bad-bg: #ffd9d7;
+  --bad-ink: #8f140d;
+  --display: 'Impact', 'Arial Narrow', 'Franklin Gothic Condensed', 'Helvetica Neue', system-ui, sans-serif;
+  --serif: 'Georgia', 'Iowan Old Style', 'Palatino Linotype', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --press: cubic-bezier(0.2, 0.85, 0.22, 1.35);
+  --radius: 14px;
+  --radius-sm: 10px;
+}
+
+html[data-theme="dark"] {
+  --paper: #221826;
+  --surface: #2c2032;
+  --card: #35273d;
+  --card-alt: #402f49;
+  --ink: #fff0da;
+  --muted: #c2b0c9;
+  --line: rgba(255, 240, 218, 0.2);
+  --line-strong: #fff0da;
+  --vermilion: #ff5948;
+  --vermilion-ink: #1a0f1d;
+  --gold: #ffc83f;
+  --gold-ink: #221826;
+  --pink: #ffa1c3;
+  --teal: #34dfd8;
+  --lime: #a7dd37;
+  --violet: #a78bfa;
+  --shadow: #0b070e;
+  --ok-bg: #24391c;
+  --ok-ink: #c1f58c;
+  --warn-bg: #452e19;
+  --warn-ink: #ffd185;
+  --bad-bg: #4a1e24;
+  --bad-ink: #ff9c95;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  background:
+    radial-gradient(circle at 12px 12px, color-mix(in srgb, var(--ink) 7%, transparent) 1.4px, transparent 1.6px) 0 0 / 24px 24px,
+    var(--paper);
+  color: var(--ink);
+  overflow-x: clip;
+}
+button, input, select { font: inherit; color: inherit; }
+button {
+  cursor: pointer;
+  border: 2px solid var(--line-strong);
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  transition: transform 140ms var(--press), box-shadow 140ms var(--press), background 140ms ease, color 140ms ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid var(--vermilion);
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+button.primary {
+  background: var(--vermilion);
+  color: var(--vermilion-ink);
+}
+button.gold {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+button.teal {
+  background: var(--teal);
+  color: #151019;
+}
+button.ghost {
+  background: transparent;
+  box-shadow: none;
+  border-color: var(--line);
+}
+button.ghost:hover:not(:disabled) {
+  background: var(--card-alt);
+  box-shadow: none;
+  transform: none;
+}
+button.sm {
+  min-height: 38px;
+  padding: 6px 11px;
+  font-size: 13px;
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+.ico {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+.ico-lg { width: 22px; height: 22px; }
+
+/* Studio Top Header */
+.studio-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 2px solid var(--line-strong);
+}
+.header-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 2px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--gold);
+  padding: 2px;
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+.brand-copy { min-width: 0; }
+.brand-title {
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.depth-pill {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--vermilion);
+  color: var(--vermilion-ink);
+  border: 1.5px solid var(--line-strong);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.brand-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.seg-group {
+  display: inline-flex;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+.seg-group button {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  background: transparent;
+  color: var(--muted);
+}
+.seg-group button + button {
+  border-left: 2px solid var(--line-strong);
+}
+.seg-group button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+.seg-group button:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+.sound-btn[aria-pressed="true"] {
+  background: var(--lime);
+  color: #142204;
+}
+.sound-btn[aria-pressed="false"] {
+  background: var(--card);
+  color: var(--muted);
+}
+
+/* Scrollable Tab Rail (Zero Clipping on 390px!) */
+.tab-rail-wrap {
+  border-top: 1.5px solid var(--line);
+  background: var(--surface);
+}
+.tab-rail {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 8px 16px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.tab-rail::-webkit-scrollbar { display: none; }
+.dir-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+.dir-tab .tab-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  opacity: 0.72;
+}
+.dir-tab[aria-selected="true"] {
+  background: var(--vermilion);
+  color: var(--vermilion-ink);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+.dir-tab.audit-tab[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Main Stage & Phone 390px Emulator */
+.studio-main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 18px 16px 48px;
+}
+.stage-frame {
+  transition: max-width 240ms cubic-bezier(0.2, 0.8, 0.2, 1), padding 240ms ease;
+  width: 100%;
+  margin: 0 auto;
+}
+body.vp-phone .stage-frame {
+  max-width: 390px;
+  background: var(--paper);
+  border: 3px solid var(--line-strong);
+  border-radius: 28px;
+  box-shadow: 8px 8px 0 var(--shadow);
+  padding: 0 0 14px;
+  overflow: hidden;
+}
+.phone-bezel-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+body.vp-phone .phone-bezel-bar { display: flex; }
+.phone-notch {
+  width: 72px;
+  height: 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 20%, transparent);
+}
+body.vp-phone .panel-body {
+  padding: 12px;
+}
+
+/* Panels & Layouts */
+.panel { display: none; }
+.panel.active { display: block; }
+.panel-head {
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  box-shadow: 4px 4px 0 var(--shadow);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.panel-head h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(24px, 3vw, 34px);
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.panel-head h1 em {
+  font-family: var(--serif);
+  font-style: italic;
+  text-transform: none;
+  color: var(--vermilion);
+  font-weight: 700;
+}
+.panel-head p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  max-width: 72ch;
+  font-size: 14px;
+}
+.panel-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tag {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--card);
+}
+.tag.hot { background: var(--vermilion); color: var(--vermilion-ink); }
+.tag.gold { background: var(--gold); color: var(--gold-ink); }
+.tag.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.tag.bad { background: var(--bad-bg); color: var(--bad-ink); }
+.tag.warn { background: var(--warn-bg); color: var(--warn-ink); }
+
+.two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+  gap: 16px;
+  align-items: start;
+}
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+body.vp-phone .two-col,
+body.vp-phone .three-col,
+body.vp-phone .comic-strip,
+body.vp-phone .audit-tools-grid {
+  grid-template-columns: 1fr;
+}
+body.vp-phone .panel-head {
+  padding: 12px;
+  margin-bottom: 12px;
+}
+body.vp-phone .panel-head h1 { font-size: 22px; }
+body.vp-phone .word-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.vp-phone .mouth-ring-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.card {
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: 4px 4px 0 var(--shadow);
+  min-width: 0;
+}
+body.vp-phone .card { padding: 12px; }
+.card-title {
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* Avatar / Mouths */
+.mouth-svg {
+  width: 44px;
+  height: 44px;
+  display: block;
+  flex: none;
+}
+.mouth-svg.sm { width: 30px; height: 30px; }
+.mouth-svg.lg { width: 64px; height: 64px; }
+
+/* Interactive Canvas Stage */
+.canvas-stage {
+  position: relative;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  overflow: hidden;
+  min-height: 220px;
+}
+.canvas-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.canvas-overlay {
+  position: relative;
+  z-index: 2;
+  padding: 14px;
+}
+
+/* Word Grid (Tripwire 8-card deck) */
+.word-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.word-tile {
+  position: relative;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-shadow: 2px 2px 0 var(--shadow);
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.word-tile[aria-pressed="true"], .word-tile.selected {
+  background: var(--gold);
+  color: var(--gold-ink);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+.word-tile.heard {
+  background: var(--vermilion);
+  color: var(--vermilion-ink);
+}
+.word-tile.steal {
+  background: var(--pink);
+  color: #261924;
+}
+.word-tile.cancel {
+  background: var(--card-alt);
+  color: var(--ink);
+  border-style: dashed;
+}
+.word-tile.safe {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+.word-tile.link-pick {
+  background: var(--teal);
+  color: #14101a;
+}
+.word-meta {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.gravity-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  margin-top: 2px;
+}
+.gravity-fill {
+  height: 100%;
+  background: var(--vermilion);
+  border-radius: 999px;
+  transition: width 260ms ease;
+}
+
+/* Seat Strip */
+.seat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 5px;
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: transform 180ms var(--press), background 180ms ease;
+}
+.seat-chip.speaker {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+.seat-chip.locked {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+.seat-chip.stole {
+  background: var(--vermilion);
+  color: var(--vermilion-ink);
+}
+
+/* Clock & Prompt Hero */
+.prompt-hero {
+  text-align: center;
+  padding: 12px 10px 8px;
+}
+.prompt-text {
+  font-family: var(--display);
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1.05;
+  text-transform: uppercase;
+  margin: 6px 0;
+  letter-spacing: 0.02em;
+}
+.clock-readout {
+  font-family: var(--mono);
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.clock-readout.urgent { color: var(--vermilion); }
+
+/* Telemetry & Scoreboard */
+.telemetry-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+body.vp-phone .telemetry-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat-box {
+  background: var(--card);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  min-width: 0;
+}
+.stat-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+.stat-val {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 800;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reveal Rows */
+.award-list { display: flex; flex-direction: column; gap: 8px; }
+.award-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: 2px 2px 0 var(--shadow);
+  animation: rowPop 280ms var(--press) both;
+}
+.award-row.steal { border-left: 6px solid var(--vermilion); }
+.award-row.split { border-left: 6px solid var(--gold); }
+.award-row.safe { border-left: 6px solid var(--teal); }
+.award-row.bonus { border-left: 6px solid var(--lime); background: var(--ok-bg); color: var(--ok-ink); }
+.award-row.miss { opacity: 0.72; }
+@keyframes rowPop {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Write-in input */
+.input-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.text-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Mouth Stage */
+.mouth-ring-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.mouth-pad {
+  flex-direction: column;
+  padding: 12px 8px;
+  min-height: 112px;
+  background: var(--card);
+  position: relative;
+}
+.mouth-pad .mouth-call {
+  font-family: var(--display);
+  font-size: 19px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.mouth-pad .mouth-seat-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.cue-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Comic Strip Replay (Blurt Reel) */
+.comic-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.comic-panel {
+  background: var(--card);
+  border: 2.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: 4px 4px 0 var(--shadow);
+  position: relative;
+  transition: transform 200ms var(--press), border-color 200ms ease;
+  min-width: 0;
+}
+.comic-panel.active-panel {
+  border-color: var(--vermilion);
+  box-shadow: 5px 5px 0 var(--vermilion);
+}
+.panel-caption {
+  display: inline-block;
+  font-family: var(--display);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--gold);
+  color: var(--gold-ink);
+  border: 2px solid var(--line-strong);
+  padding: 2px 9px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+.timeline-bar {
+  position: relative;
+  height: 46px;
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  margin: 12px 0;
+  overflow: hidden;
+}
+.timeline-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--gold), var(--vermilion));
+  opacity: 0.25;
+}
+.beat-pin {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--card);
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+/* Audit Findings */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+body.vp-phone .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.audit-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.finding-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.finding-card {
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+.finding-card.sev-high { border-left: 7px solid var(--vermilion); }
+.finding-card.sev-med { border-left: 7px solid var(--gold); }
+.finding-card.sev-low { border-left: 7px solid var(--teal); }
+.finding-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.finding-title {
+  font-weight: 800;
+  font-size: 15.5px;
+}
+.code-ref {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  background: var(--card-alt);
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.finding-body {
+  margin: 6px 0 8px;
+  font-size: 13.8px;
+  color: var(--ink);
+}
+.finding-fix {
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--card);
+  border: 1.5px dashed var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.balance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  margin-top: 8px;
+}
+.balance-table th, .balance-table td {
+  padding: 7px 8px;
+  border-bottom: 1.5px solid var(--line);
+  text-align: left;
+}
+.balance-table th {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.meter-track {
+  width: 100%;
+  height: 14px;
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--card);
+  overflow: hidden;
+  margin: 8px 0;
+}
+.meter-fill {
+  height: 100%;
+  transition: width 220ms ease, background 220ms ease;
+}
+
+/* Balatro Hitstop & Juice Animations */
+.juice-shake { animation: jShake 240ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+.juice-pop { animation: jPop 300ms var(--press); }
+.mouth-chomp { animation: mChomp 380ms var(--press); }
+@keyframes jShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 2px, 0) rotate(-0.6deg); }
+  45% { transform: translate3d(4px, -2px, 0) rotate(0.6deg); }
+  70% { transform: translate3d(-2px, 1px, 0); }
+}
+@keyframes jPop {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.07, 0.93); }
+  55% { transform: scale(0.97, 1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes mChomp {
+  0% { transform: scale(1) rotate(0deg); }
+  18% { transform: scale(1.18, 0.78) rotate(-6deg); }
+  45% { transform: scale(0.92, 1.22) rotate(6deg); }
+  72% { transform: scale(1.06, 0.95) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.row-flex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.between {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mt-1 { margin-top: 8px; }
+.mt-2 { margin-top: 12px; }
+.mt-3 { margin-top: 16px; }
+.muted { color: var(--muted); font-size: 13px; }
+.toast {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 200ms var(--press);
+  z-index: 80;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 760px) {
+  .two-col, .three-col, .comic-strip, .audit-tools-grid { grid-template-columns: 1fr; }
+  .word-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mouth-ring-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-strip, .telemetry-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .header-inner { padding: 8px 12px; }
+  .tab-rail { padding: 7px 12px; }
+  .studio-main { padding: 12px 10px 42px; }
+  .brand-sub { display: none; }
+  .vp-switch-wrap { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+  <header class="studio-header">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+<g transform="rotate(-13 32 32)" stroke-linejoin="round">
+  <path d="M6 21C16 18 20 6 31 13C43 5 50 20 61 21C55 27 59 54 34 55C14 56 13 32 6 21Z" stroke="#fff8e1" stroke-width="6" fill="#fff8e1"/>
+  <path d="M6 21C16 18 20 6 31 13C43 5 50 20 61 21C55 27 59 54 34 55C14 56 13 32 6 21Z" stroke="#251926" stroke-width="3" fill="var(--a, #fa4138)"/>
+  <path fill="#251926" d="M11 22Q21 14 31 17Q40 14 56 22C51 28 54 49 34 50C17 50 19 29 11 22Z"/>
+  <path fill="#fff8e1" d="M14 22Q22 16 31 19Q40 16 53 22L46 27 43 25 42 28 34 29 32 25 31 29 24 28 22 25 22 27Z"/>
+  <path fill="#ff94af" d="M22 41Q26 34 34 38Q43 32 48 41Q35 55 22 41Z"/>
+  <path fill="#fff8e1" d="M20 37Q26 45 34 44L35 46 36 44Q44 44 49 38Q45 48 35 48Q25 48 20 37Z M15 20Q23 11 28 14Z"/>
+</g></svg>
+        <div class="brand-copy">
+          <div class="brand-title">
+            <span>Tripwire</span>
+            <span class="depth-pill">#depth Studio</span>
+          </div>
+          <div class="brand-sub">5 playable tactile directions + 11-finding empirical audit · grounded in real Blurt mouths, 1,024-topic deck &amp; rules.js</div>
+        </div>
+      </div>
+      <div class="studio-controls">
+        <div class="seg-group vp-switch-wrap" role="group" aria-label="Viewport size">
+          <button type="button" data-vp="desktop" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>1440px</span></button>
+          <button type="button" data-vp="phone" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span>390px</span></button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Theme">
+          <button type="button" data-theme-set="light" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>Light</span></button>
+          <button type="button" data-theme-set="dark" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>Dark</span></button>
+        </div>
+        <button type="button" id="btn-sound" class="sm sound-btn" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span>Sound On</span></button>
+      </div>
+    </div>
+    <div class="tab-rail-wrap">
+      <nav class="tab-rail" role="tablist" aria-label="Tripwire depth directions">
+        <button type="button" class="dir-tab" role="tab" data-panel="liveturn" aria-selected="true" aria-controls="panel-liveturn">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg><span class="tab-num">01</span> Live Turn
+        </button>
+        <button type="button" class="dir-tab" role="tab" data-panel="collision" aria-selected="false" aria-controls="panel-collision">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="tab-num">02</span> Collision Lab
+        </button>
+        <button type="button" class="dir-tab" role="tab" data-panel="verdict" aria-selected="false" aria-controls="panel-verdict">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="tab-num">03</span> Verdict Forge
+        </button>
+        <button type="button" class="dir-tab" role="tab" data-panel="mouths" aria-selected="false" aria-controls="panel-mouths">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2-6 4 12 3-9 2 5 2-2h4"/></svg><span class="tab-num">04</span> Mouth Stage
+        </button>
+        <button type="button" class="dir-tab" role="tab" data-panel="reel" aria-selected="false" aria-controls="panel-reel">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></svg><span class="tab-num">05</span> Blurt Reel
+        </button>
+        <button type="button" class="dir-tab audit-tab" role="tab" data-panel="audit" aria-selected="false" aria-controls="panel-audit">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35M11 8v3l2 1.5"/></svg> Audit Findings (11)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="studio-main">
+    <div class="stage-frame">
+      <div class="phone-bezel-bar" aria-hidden="true">
+        <span>390px PHONE</span>
+        <span class="phone-notch"></span>
+        <span>TRIPWIRE</span>
+      </div>
+
+      <div class="panel-body">
+        <!-- DIRECTION 1 -->
+        <section class="panel active" id="panel-liveturn" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <h1>01 · Wire Tension &amp; <em>Balatro Hitstop Turn</em></h1>
+              <p>Play the full 8-second vs 5-second Rush showdown as Speaker or Listener. Feel the physical Tripwire spring tighten under 3s, 55-85ms hitstop freeze-frames on every blurt and steal, and meaningful Flow grains streaming between seated Blurt mouths.</p>
+              <div class="panel-tags">
+                <span class="tag hot">55-85ms Hitstop</span>
+                <span class="tag gold">Flow Reveal Grains</span>
+                <span class="tag">5s Unstealable Bonus</span>
+                <span class="tag">Listener Talk-Peek Fix</span>
+              </div>
+            </div>
+          </div>
+          <div id="lt-mount"></div>
+        </section>
+
+        <!-- DIRECTION 2 -->
+        <section class="panel" id="panel-collision" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <h1>02 · Mind-Read Matrix &amp; <em>Collision Paradox</em></h1>
+              <p>Experience why Tripwire scales effortlessly from 4 to 8 friends: Speaker EV stays locked at ~2.0/3 while double-pick collisions quadruple from 8.7% to 33.5%. Bluff as a Listener or bait the table as Speaker across real deck topics.</p>
+              <div class="panel-tags">
+                <span class="tag gold">4-8 Seat Scaling</span>
+                <span class="tag">X-Ray Crowd Gravity</span>
+                <span class="tag">Live 200-Turn Heatmap</span>
+                <span class="tag">Real ballot() Write-Ins</span>
+              </div>
+            </div>
+          </div>
+          <div id="cl-mount"></div>
+        </section>
+
+        <!-- DIRECTION 3 -->
+        <section class="panel" id="panel-verdict" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <h1>03 · Verdict Forge · <em>1-Thumb Magnetic Judge Desk</em></h1>
+              <p>Eliminate modal-hopping during Host Judging. Tap-to-mark heard answers or toggle 1-Thumb Magnetic Merge to snap equivalent write-ins together with zero leaked backer counts, and compare Current rules.js against our Fixed Plural/Compound Normalizer live.</p>
+              <div class="panel-tags">
+                <span class="tag hot">Zero-Modal Merge</span>
+                <span class="tag gold">Anonymous Backer Shield</span>
+                <span class="tag">Current vs Fixed rules.js</span>
+              </div>
+            </div>
+          </div>
+          <div id="vf-mount"></div>
+        </section>
+
+        <!-- DIRECTION 4 -->
+        <section class="panel" id="panel-mouths" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <h1>04 · Blurt Mouth Chorus &amp; <em>Adaptive Sound Engine</em></h1>
+              <p>Audition all 8 authentic handcrafted Blurt mouths from public/editions/mouths.js with procedural formant vowel synthesis, squash-and-stretch chomp springs, directional grain ripples, and an A/B switch between Current sound.js and the pitch-climbing #depth Tension Engine.</p>
+              <div class="panel-tags">
+                <span class="tag hot">8 Authentic Blurt SVGs</span>
+                <span class="tag gold">Zero-File WebAudio</span>
+                <span class="tag">First-Tap Resume Fix</span>
+                <span class="tag">8-Seat Lock-In Choreography</span>
+              </div>
+            </div>
+          </div>
+          <div id="ms-mount"></div>
+        </section>
+
+        <!-- DIRECTION 5 -->
+        <section class="panel" id="panel-reel" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <h1>05 · Blurt Reel · <em>4-Panel Comic Replay &amp; Streaks</em></h1>
+              <p>Turn the funniest table moments into a 4-panel Blurt comic autopsy before the host taps Next. Scrub the turn beat-by-beat, mutate history live ('What if Pip picked tea?' / 'What if we took 5s Rush?'), and award zero-account table badges to fuel the next rematch.</p>
+              <div class="panel-tags">
+                <span class="tag gold">4-Panel Comic Artifact</span>
+                <span class="tag hot">Interactive What-If Scrubber</span>
+                <span class="tag">Zero-Account Rematch Badges</span>
+              </div>
+            </div>
+          </div>
+          <div id="br-mount"></div>
+        </section>
+
+        <!-- TAB 6: AUDIT FINDINGS -->
+        <section class="panel" id="panel-audit" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <h1>Empirical Codebase <em>Audit Findings</em></h1>
+              <p>Concrete technical, game-balance, mobile/desktop, and UX audit of tripwire.mistystep.io with exact file:line citations, 51/51 test verification, headless Chrome 320px/390px/1440px checks, and two live interactive proof calculators.</p>
+              <div class="panel-tags">
+                <span class="tag ok">51/51 Tests Pass</span>
+                <span class="tag bad">3 High Findings</span>
+                <span class="tag warn">5 Medium Findings</span>
+                <span class="tag">3 Low &amp; Insights</span>
+              </div>
+            </div>
+          </div>
+          <div id="au-mount"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="studio-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const BLURT_MOUTHS = ["<g stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M3 23C14 20 19 8 29 15C37 5 49 15 60 14C56 21 61 40 48 49C35 59 20 52 14 41Q9 27 3 23Z\" fill=\"#261627\" stroke=\"#fff8e2\" stroke-width=\"5\"/>\n    <path d=\"M3 23C14 20 19 8 29 15C37 5 49 15 60 14C56 21 61 40 48 49C35 59 20 52 14 41Q9 27 3 23Z\" fill=\"#ff4236\" stroke=\"#261627\" stroke-width=\"2.8\"/>\n    <path d=\"M8 24Q21 16 30 19Q40 13 55 18C52 29 56 39 44 46Q25 55 8 24Z\" fill=\"#261627\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M10 24Q21 17 30 20Q41 14 54 18L50 24L44 25L42 22L41 26L32 28L30 25L30 29L20 29Z\" fill=\"#fff8e2\" stroke=\"#261627\" stroke-width=\"1.2\"/><path d=\"M22 41Q26 34 34 37Q41 29 49 36Q46 45 35 46Q27 46 22 41Z\" fill=\"#ff729d\" stroke=\"#261627\" stroke-width=\"1.3\"/><path d=\"M31 36Q35 38 35 40\" fill=\"none\" stroke=\"#ed2946\" stroke-width=\"1.9\"/><path d=\"M20 36Q29 45 39 42Q45 41 51 34Q47 45 38 47Q27 49 20 36Z\" fill=\"#fff8e2\" stroke=\"#261627\" stroke-width=\"1\"/><path d=\"M13 20Q21 13 26 16L22 16L21 17ZM33 15Q38 10 46 15Q40 13 33 15M32 51Q40 52 45 48Q43 52 32 51\" fill=\"#fff8e2\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M16 38l1-3m1 6 1-2m1 5 1-2\" fill=\"none\" stroke=\"#261627\" stroke-width=\"0.9\"/>\n  </g>","<g stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M15 17C22 5 33 5 36 10C50 5 58 24 51 42C46 56 35 62 23 56C7 48 8 28 15 17Z\" fill=\"#261627\" stroke=\"#fff8e2\" stroke-width=\"5\"/>\n    <path d=\"M15 17C22 5 33 5 36 10C50 5 58 24 51 42C46 56 35 62 23 56C7 48 8 28 15 17Z\" fill=\"#27d6d0\" stroke=\"#261627\" stroke-width=\"2.8\"/>\n    <path d=\"M21 22Q26 15 33 17Q47 11 46 30C45 43 40 51 30 50C19 49 14 32 21 22Z\" fill=\"#261627\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M23 21Q28 16 33 18Q41 15 44 20L40 24L35 23L34 20L33 24L26 25Z\" fill=\"#fff8e2\" stroke=\"#261627\" stroke-width=\"1.2\"/><path d=\"M23 43Q26 37 31 39Q37 36 41 42C38 49 28 52 23 43Z\" fill=\"#ff729d\" stroke=\"#261627\" stroke-width=\"1.2\"/><path d=\"M16 29Q16 13 30 11Q21 15 19 25ZM41 13Q50 16 49 26Q47 18 41 13M20 45Q25 52 34 54Q24 56 20 45\" fill=\"#fff8e2\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M16 32l-1 4M45 45l4-2m-6 5 4-2m-7 5 3-1\" fill=\"none\" stroke=\"#261627\" stroke-width=\"1.2\"/><path d=\"M9 15 5 12M14 10l-2-5M56 38l5 2\" fill=\"none\" stroke=\"#261627\" stroke-width=\"2.2\"/>\n  </g>","<g stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M4 17Q12 14 28 20Q43 14 60 14Q55 47 32 51Q10 51 4 17Z\" fill=\"#261627\" stroke=\"#fff8e2\" stroke-width=\"5\"/>\n    <path d=\"M4 17Q12 14 28 20Q43 14 60 14Q55 47 32 51Q10 51 4 17Z\" fill=\"#ffae19\" stroke=\"#261627\" stroke-width=\"2.8\"/>\n    <path d=\"M8 21Q31 28 56 18Q52 43 31 46Q13 44 8 21Z\" fill=\"#fff8e2\" stroke=\"#261627\" stroke-width=\"2.8\"/><path d=\"M10 23L16 25L15 33ZM47 22L55 19L51 32L46 33Z\" fill=\"#ffd436\" stroke=\"#261627\" stroke-width=\"1.2\"/><path d=\"M13 33Q31 37 51 31M22 25L23 34L24 43M31 25L32 34L32 45M40 24L40 33L39 43M18 35L19 39M45 34L44 39\" fill=\"none\" stroke=\"#261627\" stroke-width=\"1.4\"/><path d=\"M30 24L32 30L34 24ZM20 43L22 39L25 45Z\" fill=\"#261627\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M11 18L24 21L10 20ZM31 48Q41 46 45 43Q42 48 31 48\" fill=\"#fff8e2\" stroke=\"none\" stroke-width=\"1.2\"/><path transform=\"translate(48 15) scale(1.25)\" d=\"M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7Z\" fill=\"#ffdf42\" stroke=\"#261627\" stroke-width=\"1.3\"/><path transform=\"translate(10 42) scale(0.81)\" d=\"M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7Z\" fill=\"#ffdf42\" stroke=\"#261627\" stroke-width=\"1.3\"/>\n  </g>","<g stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M4 17C16 22 23 7 34 14Q38 8 46 11L60 18C54 23 55 38 39 41Q16 45 4 17Z\" fill=\"#261627\" stroke=\"#fff8e2\" stroke-width=\"5\"/>\n    <path d=\"M4 17C16 22 23 7 34 14Q38 8 46 11L60 18C54 23 55 38 39 41Q16 45 4 17Z\" fill=\"#9b6af4\" stroke=\"#261627\" stroke-width=\"2.8\"/>\n    <path d=\"M10 20Q27 16 35 18Q46 15 55 20Q44 47 23 32Z\" fill=\"#261627\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M11 20Q24 16 36 18Q45 16 53 20L46 25L40 24L38 21L36 25L23 25L22 22L21 25Z\" fill=\"#fff8e2\" stroke=\"#261627\" stroke-width=\"1.2\"/><path d=\"M19 32Q25 24 34 29C49 24 56 49 45 56C35 64 20 51 24 39Q25 35 19 32Z\" fill=\"#ff527e\" stroke=\"#261627\" stroke-width=\"2.6\"/><path d=\"M24 32Q28 28 34 30Q42 29 46 35Q41 33 38 35L37 45Q33 39 34 35Q29 32 24 32Z\" fill=\"#cb214f\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M34 29Q36 33 36 39\" fill=\"none\" stroke=\"#261627\" stroke-width=\"1.3\"/><path d=\"M29 44Q28 51 38 54\" fill=\"none\" stroke=\"#fff8e2\" stroke-width=\"2.7\"/><path d=\"M13 18Q25 9 30 14Q24 13 19 17ZM40 14Q43 10 50 15Z\" fill=\"#fff8e2\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M16 43l-6 5m8 0-2 5m-3-13-8 1\" fill=\"none\" stroke=\"#261627\" stroke-width=\"2\"/>\n  </g>","<g stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M4 22L12 14L22 18L36 11L44 16L60 15L54 28L59 39L43 52L28 48L17 53L10 41Z\" fill=\"#261627\" stroke=\"#fff8e2\" stroke-width=\"5\"/>\n    <path d=\"M4 22L12 14L22 18L36 11L44 16L60 15L54 28L59 39L43 52L28 48L17 53L10 41Z\" fill=\"#a7dd37\" stroke=\"#261627\" stroke-width=\"2.8\"/>\n    <path d=\"M9 23L15 19L25 22L36 17L51 21L48 31L54 38L41 46L29 42L19 47L14 37Z\" fill=\"#261627\" stroke=\"#261627\" stroke-width=\"1.9\"/><path d=\"M10 23L16 19L24 22L36 17L52 21L44 31L38 21L33 33L27 23L21 33L17 23L14 32Z\" fill=\"#fff8e2\" stroke=\"#261627\" stroke-width=\"1.2\"/><path d=\"M14 36L20 41L25 30L30 39L37 30L41 40L48 30L54 38L41 46L29 42L19 47Z\" fill=\"#fff8e2\" stroke=\"#261627\" stroke-width=\"1.2\"/><path d=\"M10 20L13 16L19 18L13 18ZM26 19L36 13L40 16L36 15ZM33 46L43 48L51 44L43 50Z\" fill=\"#fff8e2\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M6 13l-3-4m9 1 1-6M55 47l4 4m-9 0 2 6\" fill=\"none\" stroke=\"#261627\" stroke-width=\"2\"/>\n  </g>","<g stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M10 19C12 8 25 3 33 15C41 7 55 17 49 29C59 40 48 58 32 54C22 61 8 54 11 42Q1 31 10 19Z\" fill=\"#261627\" stroke=\"#fff8e2\" stroke-width=\"5\"/>\n    <path d=\"M10 19C12 8 25 3 33 15C41 7 55 17 49 29C59 40 48 58 32 54C22 61 8 54 11 42Q1 31 10 19Z\" fill=\"#ff4797\" stroke=\"#261627\" stroke-width=\"2.8\"/>\n    <path d=\"M7 29Q14 22 23 27L26 24L33 27Q39 22 50 27L40 31Q38 38 32 38Q26 38 23 33L9 40L19 32Z\" fill=\"#c81558\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M17 26L28 29Q31 23 36 29L47 26L38 32Q39 39 30 37L26 34L16 37L23 31Z\" fill=\"#261627\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M30 30Q33 27 35 30L34 32Z\" fill=\"#fff8e2\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M11 24Q19 23 22 26M33 16L32 21M18 43L23 39M39 39L45 44M31 43L31 49M42 24L47 20\" fill=\"none\" stroke=\"#261627\" stroke-width=\"1.35\"/><path d=\"M15 18Q19 11 24 13M17 48Q19 52 24 51\" fill=\"none\" stroke=\"#fff8e2\" stroke-width=\"3\"/><path d=\"M37 17Q43 13 46 21Q40 17 37 17M38 51Q48 49 48 39Q51 49 38 51\" fill=\"#fff8e2\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M54 23l5-5M55 29h6M55 35l4 4\" fill=\"none\" stroke=\"#261627\" stroke-width=\"2.4\"/>\n  </g>","<g stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M5 16Q16 17 23 10L32 13Q41 7 51 17L60 15C55 41 45 58 29 57C15 56 12 37 5 16Z\" fill=\"#261627\" stroke=\"#fff8e2\" stroke-width=\"5\"/>\n    <path d=\"M5 16Q16 17 23 10L32 13Q41 7 51 17L60 15C55 41 45 58 29 57C15 56 12 37 5 16Z\" fill=\"#6487ff\" stroke=\"#261627\" stroke-width=\"2.8\"/>\n    <path d=\"M10 19Q26 16 33 18Q46 15 55 19Q45 56 28 51C17 48 17 32 10 19Z\" fill=\"#261627\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M10 20Q25 15 33 18Q43 16 55 19L51 24L43 35L43 23L35 24L32 21L31 24L23 23L22 34L15 23Z\" fill=\"#fff8e2\" stroke=\"#261627\" stroke-width=\"1.25\"/><path d=\"M20 41Q25 34 30 38Q37 33 43 41Q36 53 29 50Q23 49 20 41Z\" fill=\"#ff729d\" stroke=\"#261627\" stroke-width=\"1.2\"/><path d=\"M18 38L24 44L25 39L29 45L34 46L39 40L38 46L44 40Q30 64 18 38Z\" fill=\"#fff8e2\" stroke=\"#261627\" stroke-width=\"1.15\"/><path d=\"M15 17L23 12L30 15L23 14ZM37 14Q42 11 47 16ZM30 54Q44 52 50 36Q46 53 30 54\" fill=\"#fff8e2\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M13 32l3-1M14 35l2-1M16 38l1-1\" fill=\"none\" stroke=\"#261627\" stroke-width=\"1.2\"/>\n  </g>","<g stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M4 34C13 38 17 24 29 27C34 20 42 26 55 9Q60 26 51 42Q37 60 19 49Z\" fill=\"#261627\" stroke=\"#fff8e2\" stroke-width=\"5\"/>\n    <path d=\"M4 34C13 38 17 24 29 27C34 20 42 26 55 9Q60 26 51 42Q37 60 19 49Z\" fill=\"#ff7736\" stroke=\"#261627\" stroke-width=\"2.8\"/>\n    <path d=\"M7 35Q39 34 54 16Q53 40 36 45Q21 48 7 35Z\" fill=\"#261627\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M15 36Q28 40 41 34Q49 30 53 19Q44 29 24 33Z\" fill=\"#fff8e2\" stroke=\"#261627\" stroke-width=\"1.2\"/><path d=\"M25 33L33 31L35 38L25 39Z\" fill=\"#ffce23\" stroke=\"#261627\" stroke-width=\"1.4\"/><path d=\"M30 43Q34 39 38 40Q42 36 45 38Q39 45 30 43Z\" fill=\"#ff729d\" stroke=\"none\" stroke-width=\"1.2\"/><path d=\"M39 28l2 6M46 24l2 4M46 13Q52 6 58 7M54 44l5-8\" fill=\"none\" stroke=\"#261627\" stroke-width=\"1.9\"/><path d=\"M17 32Q23 27 28 29ZM29 50Q39 50 47 42Q39 53 29 50\" fill=\"#fff8e2\" stroke=\"none\" stroke-width=\"1.2\"/><path transform=\"translate(12 26) scale(0.88)\" d=\"M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7Z\" fill=\"#ffdf42\" stroke=\"#261627\" stroke-width=\"1.3\"/>\n  </g>"];
+    const TOPICS = [{"id":0,"prompt":"What goes in a beach bag?","words":["towel","sunscreen","sandals","hat","book","water","sunglasses","snacks"]},{"id":12,"prompt":"Things that melt","words":["ice","ice cream","chocolate","butter","cheese","snow","wax","plastic"]},{"id":16,"prompt":"Things with a handle","words":["door","mug","pan","bag","drawer","suitcase","knife","umbrella"]},{"id":20,"prompt":"Things in a cinema","words":["popcorn","screen","seats","people","soda","candy","film","tickets"]},{"id":47,"prompt":"Things that are red","words":["apple","tomato","fire truck","rose","blood","strawberry","cherry","stop sign"]},{"id":54,"prompt":"Things a magician makes disappear","words":["rabbit","coin","card","person","hat","watch","scarf","money"]},{"id":83,"prompt":"Foods with a pit","words":["peach","cherry","avocado","plum","olive","mango","apricot","nectarine"]},{"id":105,"prompt":"Things that burn the roof of your mouth","words":["pizza","soup","cheese","potato","lasagna","tea","pie","coffee"]},{"id":144,"prompt":"Potato chip flavors","words":["salt and vinegar","barbecue","sour cream","cheese","onion","plain","ranch","jalapeño"]},{"id":269,"prompt":"What would you wear on a run?","words":["shorts","sneakers","shirt","leggings","socks","watch","headphones","hat"]},{"id":300,"prompt":"What do you check in the mirror?","words":["hair","teeth","face","makeup","outfit","skin","smile","beard"]},{"id":333,"prompt":"What would make you call a plumber?","words":["leak","clog","toilet","burst pipe","flood","no water","drip","sink"]},{"id":429,"prompt":"What does a desert have plenty of?","words":["sand","sun","heat","cacti","rocks","snakes","dust","lizards"]},{"id":512,"prompt":"What might you see on a safari?","words":["lion","elephant","giraffe","zebra","rhino","jeep","hippo","monkey"]},{"id":667,"prompt":"Things to bring to game night","words":["snacks","drinks","games","cards","friends","pizza","chips","dice"]},{"id":777,"prompt":"Ways to sign a love letter","words":["love","kisses","yours","hugs","forever","xoxo","name","heart"]},{"id":999,"prompt":"What would an alien notice about humans?","words":["eyes","hair","legs","clothes","phones","skin","nose","talking"]}];
+    
+/* ============================================================================
+   TRIPWIRE #depth CORE ENGINES: SVG ICONS, RULES, SOUND, JUICE, FLOW PARTICLES
+   Zero external deps · Zero Unicode emojis or PUA glyphs
+   ============================================================================ */
+
+const SVG_PATHS = {
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  wave: '<path d="M2 12h3l2-6 4 12 3-9 2 5 2-2h4"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/>',
+  audit: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35M11 8v3l2 1.5"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10.5 18.5h3"/>',
+  desktop: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  sound: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+  mute: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/>',
+  play: '<polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  crown: '<path d="M3 7l4.5 4.5L12 5l4.5 6.5L21 7l-2 11H5L3 7z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  spark: '<path d="M12 2 14.4 9.6 22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+};
+
+function ico(name, cls = "ico") {
+  return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (SVG_PATHS[name] || '') + '</svg>';
+}
+
+function mouthSvg(seatIdx, cls = "mouth-svg") {
+  const art = BLURT_MOUTHS[seatIdx % BLURT_MOUTHS.length];
+  return '<svg class="' + cls + '" viewBox="0 0 64 64" aria-hidden="true">' + art + '</svg>';
+}
+
+function esc(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+const SEAT_COLORS = ["#fa4138", "#17b8b2", "#ffae19", "#9b6af4", "#78b81e", "#ff4797", "#4f74ff", "#ff7736"];
+const SEAT_NAMES = ["You", "Wren", "Kit", "Pip", "Milo", "Sora", "Bram", "Tess"];
+
+/* --- Authentic Tripwire Rules (from public/rules.js) + Proposed Fixed Normalizer --- */
+const Rules = (() => {
+  const maxPick = 36;
+  function cleanPick(text) {
+    if (typeof text !== "string" || /[\u0000-\u001F\u007F]/.test(text)) return "";
+    const word = text.normalize("NFKC").trim().replace(/\s+/g, " ");
+    return word.length <= maxPick && /[A-Za-z0-9]/.test(word) ? word : "";
+  }
+  function key(word) {
+    return String(word)
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[’']/g, "")
+      .replace(/[^a-z0-9\s]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  function pluralCurrent(word) {
+    if (/[^aeiou]y$/.test(word)) return word.slice(0, -1) + "ies";
+    if (/(s|x|z|ch|sh|tomato|potato)$/.test(word)) return word + "es";
+    return word + "s";
+  }
+  function sameCurrent(a, b) {
+    const x = key(a), y = key(b);
+    return x === y || pluralCurrent(x) === y || pluralCurrent(y) === x;
+  }
+
+  const IRREGULARS = new Map([
+    ["knife", "knives"], ["leaf", "leaves"], ["wolf", "wolves"], ["scarf", "scarves"],
+    ["loaf", "loaves"], ["shelf", "shelves"], ["life", "lives"], ["wife", "wives"],
+    ["half", "halves"], ["thief", "thieves"], ["elf", "elves"], ["calf", "calves"],
+    ["mouse", "mice"], ["tooth", "teeth"], ["foot", "feet"], ["child", "children"],
+    ["person", "people"], ["man", "men"], ["woman", "women"], ["goose", "geese"],
+    ["cactus", "cacti"], ["die", "dice"], ["mango", "mangoes"], ["hero", "heroes"],
+    ["volcano", "volcanoes"], ["bus", "busses"]
+  ]);
+  function formsEnhanced(raw) {
+    const k = key(raw);
+    const out = new Set([k, pluralCurrent(k)]);
+    const compact = k.replace(/\s+/g, "");
+    out.add(compact);
+    out.add(pluralCurrent(compact));
+    const parts = k.split(" ");
+    const last = parts[parts.length - 1];
+    if (IRREGULARS.has(last)) {
+      const p = [...parts.slice(0, -1), IRREGULARS.get(last)].join(" ");
+      out.add(p); out.add(p.replace(/\s+/g, ""));
+    }
+    for (const [sg, pl] of IRREGULARS.entries()) {
+      if (last === pl) {
+        const s = [...parts.slice(0, -1), sg].join(" ");
+        out.add(s); out.add(s.replace(/\s+/g, ""));
+      }
+    }
+    return out;
+  }
+  function sameEnhanced(a, b) {
+    const fa = formsEnhanced(a);
+    for (const f of formsEnhanced(b)) if (fa.has(f)) return true;
+    return false;
+  }
+
+  function ballot(baseWords, picks, useFixed = false) {
+    const words = [...baseWords];
+    const resolved = {};
+    const matcher = useFixed ? sameEnhanced : sameCurrent;
+    for (const [seat, value] of Object.entries(picks)) {
+      if (typeof value === "number") {
+        resolved[seat] = value;
+      } else {
+        const clean = cleanPick(value);
+        if (!clean) continue;
+        let idx = words.findIndex((w) => matcher(w, clean));
+        if (idx === -1) {
+          idx = words.length;
+          words.push(clean);
+        }
+        resolved[seat] = idx;
+      }
+    }
+    return { words, picks: resolved };
+  }
+
+  function combine({ words, picks }, groups = []) {
+    if (!groups.length) return { words, picks };
+    const labels = [...words];
+    const ids = { ...picks };
+    for (const group of groups) {
+      labels[group[0]] = group.map((i) => words[i]).join(" / ");
+      for (const seat in ids) if (group.includes(ids[seat])) ids[seat] = group[0];
+    }
+    return { words: labels, picks: ids };
+  }
+
+  function settle(lineup, speaker, picks, heard, count, seconds) {
+    const delta = Object.fromEntries(lineup.map((id) => [id, 0]));
+    const bonus = seconds === 5 && count === 3 ? 1 : 0;
+    delta[speaker] = count + bonus;
+    for (const word of heard) {
+      const hits = lineup.filter((id) => id !== speaker && picks[id] === word);
+      if (hits.length === 1) {
+        delta[hits[0]]++;
+        delta[speaker]--;
+      }
+    }
+    return { heard, count, delta, bonus };
+  }
+
+  function awards({ result, lineup, picks, speaker }) {
+    const { heard, count } = result;
+    const rows = [...new Set([...heard, ...Object.values(picks)])].map((word) => {
+      const ids = lineup.filter((id) => id !== speaker && picks[id] === word);
+      const kind = !heard.includes(word)
+        ? "miss"
+        : ids.length === 1
+          ? "steal"
+          : ids.length
+            ? "split"
+            : "safe";
+      return { word, ids, kind, points: kind === "miss" ? 0 : 1 };
+    });
+    if (count > heard.length) {
+      rows.splice(heard.length, 0, { kind: "other", points: count - heard.length });
+    }
+    if (result.bonus) rows.push({ kind: "bonus", points: result.bonus });
+    return rows;
+  }
+
+  return { cleanPick, key, pluralCurrent, sameCurrent, sameEnhanced, ballot, combine, settle, awards };
+})();
+
+/* --- Zero-File Procedural WebAudio (Silent-Safe + First-Tap Resume Fix!) --- */
+const Sound = (() => {
+  let ctx = null, bus = null;
+  let enabled = true;
+  let engineMode = "depth"; // "current" | "depth"
+  let lastVoice = null, lastTap = -1;
+
+  function ensure() {
+    if (!enabled) return false;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    if (!ctx) {
+      ctx = new AC();
+      bus = ctx.createGain();
+      bus.gain.value = 0.52;
+      bus.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    return true;
+  }
+
+  function withAudio(fn) {
+    if (!ensure() || !ctx || !bus) return;
+    if (ctx.state === "running") {
+      fn();
+    } else {
+      // Fixes Tripwire's public/sound.js:108 first-tap drop bug!
+      ctx.resume().then(() => {
+        if (enabled && ctx.state === "running") fn();
+      }).catch(() => {});
+    }
+  }
+
+  function strike(freq, delay, dur, vol, bend = 1) {
+    const start = ctx.currentTime + delay;
+    for (const [ratio, level, decay] of [[1, 1, 1], [2.01, 0.34, 0.55], [3.02, 0.16, 0.38], [5.15, 0.08, 0.14]]) {
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      const end = start + dur * decay;
+      osc.frequency.setValueAtTime(Math.max(40, freq * ratio * bend), start);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * ratio), start + Math.min(0.08, dur * 0.4));
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * level), start + 0.004);
+      env.gain.exponentialRampToValueAtTime(0.0001, end);
+      osc.connect(env).connect(bus);
+      osc.start(start);
+      osc.stop(end + 0.015);
+    }
+  }
+
+  const CALLS = {
+    press: [[170, 0, 0.08, 0.13, 1.9]],
+    select: [[554, 0, 0.17, 0.11], [831, 0.022, 0.12, 0.04]],
+    lift: [[370, 0, 0.11, 0.11, 1.18]],
+    lock: [[370, 0, 0.18, 0.15], [554, 0.05, 0.30, 0.14]],
+    wake: [[494, 0, 0.24, 0.15], [740, 0.08, 0.34, 0.13]],
+    ready: [[659, 0, 0.30, 0.18, 0.76], [988, 0.13, 0.44, 0.15, 0.78]],
+    start: [[247, 0, 0.28, 0.21, 1.42], [494, 0, 0.38, 0.11]],
+    tick: [[740, 0, 0.11, 0.11, 1.24]],
+    stop: [[370, 0, 0.28, 0.20], [185, 0.055, 0.45, 0.20]],
+    reveal: [[330, 0, 0.46, 0.17], [415, 0.08, 0.38, 0.14], [554, 0.16, 0.56, 0.13], [831, 0.25, 0.66, 0.11]],
+    finish: [[247, 0, 0.52, 0.17], [370, 0.09, 0.46, 0.16], [494, 0.18, 0.58, 0.14], [622, 0.27, 0.56, 0.13], [740, 0.39, 0.90, 0.15]],
+  };
+
+  function cue(name, extra = {}) {
+    withAudio(() => {
+      if (engineMode === "depth") {
+        if (name === "tick") {
+          const step = extra.beat ? Math.max(1, Math.min(5, extra.beat)) : 3;
+          const climb = [0, 1.38, 1.26, 1.15, 1.06, 1.0][step] || 1;
+          strike(740 * climb, 0, 0.12, 0.14, 1.28);
+          strike(370 * climb, 0, 0.08, 0.08, 0.92);
+          return;
+        }
+        if (name === "combo") {
+          const n = Math.max(1, Math.min(4, extra.combo || 1));
+          const notes = [440, 554.37, 659.25, 880];
+          const base = notes[n - 1];
+          strike(base, 0, 0.22, 0.18, 1.06);
+          strike(base * 1.5, 0.04, 0.26, 0.11, 1.02);
+          if (n >= 3) strike(base * 2, 0.09, 0.36, 0.12, 1.0);
+          return;
+        }
+        if (name === "steal") {
+          strike(392, 0, 0.16, 0.19, 1.45);
+          strike(587.3, 0.055, 0.22, 0.17, 1.2);
+          strike(880, 0.11, 0.35, 0.14, 1.04);
+          return;
+        }
+        if (name === "cancel") {
+          // Percussive dual-wire clack + ricochet
+          strike(520, 0, 0.09, 0.18, 0.65);
+          strike(495, 0.015, 0.10, 0.17, 0.62);
+          strike(310, 0.075, 0.22, 0.14, 1.18);
+          return;
+        }
+        if (name === "merge") {
+          strike(440, 0, 0.14, 0.14, 1.15);
+          strike(659.25, 0.045, 0.26, 0.16, 1.04);
+          return;
+        }
+        if (name === "bonus") {
+          strike(523.25, 0, 0.32, 0.16);
+          strike(659.25, 0.06, 0.34, 0.15);
+          strike(783.99, 0.12, 0.42, 0.16);
+          strike(1046.5, 0.19, 0.62, 0.15);
+          return;
+        }
+      } else {
+        if (name === "combo") name = "select";
+        if (name === "steal") name = "pluck";
+        if (name === "cancel") name = "lift";
+        if (name === "merge") name = "lock";
+        if (name === "bonus") name = "reveal";
+      }
+      const seq = CALLS[name] || CALLS.select;
+      for (const note of seq) strike(...note);
+    });
+  }
+
+  // Exact Tripwire 8-mouth vocal formant synthesis from public/sound.js!
+  const ah = [1, 0.74, 0.49, 0.16, 0.08];
+  const oo = [1, 0.13, 0.03];
+  const ee = [1, 0.2, 0.09, 0.29, 0.13, 0.07];
+  const eh = [0.64, 1, 0.42, 0.12, 0.15];
+  const MOUTH_VOICES = [
+    [[ah, 0, 109, 340, 440, 290], [ah, 119, 131, 294, 370, 196]],
+    [[oo, 0, 254, 392, 740, 784, 815]],
+    [[ee, 0, 169, 415, 494, 494], [oo, 72, 175, 720, 740], [oo, 129, 109, 988, 990]],
+    [[eh, 0, 253, 246, 182, 148, 111]],
+    [[oo, 0, 98, 164, 330, 370], [ah, 90, 66, 494, 113, 92], [ee, 98, 32, 830, 547]],
+    [[oo, 0, 122, 262, 277, 392], [oo, 117, 82, 480, 990, 659]],
+    [[ah, 0, 310, 294, 554, 659, 622, 554]],
+    [[eh, 0, 84, 248, 208, 165], [eh, 104, 158, 176, 247, 220, 139]],
+  ];
+
+  function blurt(index) {
+    withAudio(() => {
+      const now = ctx.currentTime;
+      const spec = MOUTH_VOICES[index % 8];
+      if (!spec || now - lastTap < 0.05) return;
+      lastTap = now;
+      if (lastVoice) lastVoice.gain.setTargetAtTime(0, now, 0.005);
+      const voice = ctx.createGain();
+      voice.connect(bus);
+      lastVoice = voice;
+      for (const [vowel, delay, length, ...pitch] of spec) {
+        const start = now + delay / 1000;
+        const dur = length / 1000;
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        const harmonics = Float32Array.of(0, ...vowel);
+        osc.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(harmonics.length), harmonics));
+        osc.frequency.setValueAtTime(pitch[0], start);
+        for (let i = 1; i < pitch.length; i++) {
+          osc.frequency.exponentialRampToValueAtTime(pitch[i], start + (dur * i) / (pitch.length - 1));
+        }
+        osc.connect(env);
+        if (index % 8 === 3) {
+          const flutter = ctx.createOscillator(), depth = ctx.createGain(), lip = ctx.createGain();
+          flutter.frequency.value = 26;
+          depth.gain.value = 0.65;
+          flutter.connect(depth).connect(lip.gain);
+          env.connect(lip).connect(voice);
+          flutter.start(start);
+          flutter.stop(start + dur);
+        } else {
+          env.connect(voice);
+        }
+        const level = index % 8 === 3 ? 0.1 : delay && index % 8 === 2 ? 0.06 : 0.14;
+        env.gain.setValueAtTime(0, start);
+        env.gain.linearRampToValueAtTime(level, start + Math.min(0.011, dur * 0.12));
+        env.gain.linearRampToValueAtTime(level * 0.8, start + dur * 0.6);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.start(start);
+        osc.stop(start + dur + 0.01);
+      }
+    });
+  }
+
+  function setEnabled(v) {
+    enabled = Boolean(v);
+    if (bus && ctx) bus.gain.setTargetAtTime(enabled ? 0.52 : 0, ctx.currentTime, 0.008);
+    if (enabled) cue("wake");
+  }
+
+  function setEngineMode(m) {
+    engineMode = m === "current" ? "current" : "depth";
+  }
+
+  return {
+    cue,
+    blurt,
+    setEnabled,
+    setEngineMode,
+    get enabled() { return enabled; },
+    get engineMode() { return engineMode; }
+  };
+})();
+
+/* --- Balatro Hitstop & Recoil Juice --- */
+const Juice = (() => {
+  let frozenUntil = 0;
+  let lastHitstopMs = 0;
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function hitstop(ms = 65, el = null, shake = true) {
+    lastHitstopMs = ms;
+    if (reduced()) return;
+    frozenUntil = Math.max(frozenUntil, performance.now() + ms);
+    if (el) {
+      el.classList.remove("juice-shake", "juice-pop");
+      void el.offsetWidth;
+      el.classList.add(shake ? "juice-shake" : "juice-pop");
+    }
+  }
+
+  function chomp(el) {
+    if (!el || reduced()) return;
+    el.classList.remove("mouth-chomp");
+    void el.offsetWidth;
+    el.classList.add("mouth-chomp");
+  }
+
+  function isFrozen(now) {
+    return !reduced() && now < frozenUntil;
+  }
+
+  return { hitstop, chomp, isFrozen, get lastHitstopMs() { return lastHitstopMs; } };
+})();
+
+/* --- Meaningful Flow Grain Particle System (Per Phaedrus Ruling: Grains Carrying Meaning) --- */
+class GrainCanvas {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.grains = [];
+    this.rings = [];
+    this.wireAmp = 0;
+    this.wireVel = 0;
+    this.wireTension = 0; // 0..1
+    this.wireMode = false;
+    this.running = false;
+    this._raf = 0;
+    this._last = performance.now();
+  }
+
+  resize() {
+    const rect = this.canvas.parentElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(rect.width * dpr);
+    const h = Math.round(rect.height * dpr);
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+    this.w = rect.width;
+    this.h = rect.height;
+    this.dpr = dpr;
+  }
+
+  pluckWire(impulse = 26) {
+    this.wireVel += impulse;
+    this.ensureLoop();
+  }
+
+  stream(x0, y0, x1, y1, color, count = 16, opts = {}) {
+    this.resize();
+    for (let i = 0; i < count; i++) {
+      const spread = opts.spread ?? 14;
+      const dur = (opts.duration ?? 520) + Math.random() * 180;
+      const delay = (opts.stagger ?? 14) * i;
+      const midX = (x0 + x1) * 0.5 + (Math.random() - 0.5) * spread * 2.2;
+      const midY = (y0 + y1) * 0.5 - (opts.arc ?? 34) + (Math.random() - 0.5) * spread;
+      this.grains.push({
+        x0: x0 + (Math.random() - 0.5) * 10,
+        y0: y0 + (Math.random() - 0.5) * 10,
+        cx: midX, cy: midY,
+        x1: x1 + (Math.random() - 0.5) * 10,
+        y1: y1 + (Math.random() - 0.5) * 10,
+        color,
+        r: (opts.size ?? 3.4) + Math.random() * 2.2,
+        t: -delay,
+        dur,
+        mode: "stream",
+      });
+    }
+    this.ensureLoop();
+  }
+
+  burst(x, y, color, count = 18, speed = 110) {
+    this.resize();
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+      const v = speed * (0.45 + Math.random() * 0.75);
+      this.grains.push({
+        x, y,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        color,
+        r: 2.8 + Math.random() * 2.6,
+        t: 0,
+        dur: 420 + Math.random() * 220,
+        mode: "burst",
+      });
+    }
+    this.rings.push({ x, y, color, r: 8, maxR: 62, t: 0, dur: 460 });
+    this.ensureLoop();
+  }
+
+  ring(x, y, color, maxR = 76) {
+    this.resize();
+    this.rings.push({ x, y, color, r: 10, maxR, t: 0, dur: 520 });
+    this.ensureLoop();
+  }
+
+  ensureLoop() {
+    if (this.running) return;
+    this.running = true;
+    this._last = performance.now();
+    const step = (now) => {
+      const rawDt = Math.min(48, now - this._last);
+      this._last = now;
+      const dt = Juice.isFrozen(now) ? rawDt * 0.08 : rawDt;
+      this.tick(dt);
+      this.draw();
+      if (this.grains.length || this.rings.length || this.wireMode || Math.abs(this.wireAmp) > 0.2 || Math.abs(this.wireVel) > 0.2) {
+        this._raf = requestAnimationFrame(step);
+      } else {
+        this.running = false;
+      }
+    };
+    this._raf = requestAnimationFrame(step);
+  }
+
+  tick(dt) {
+    const s = dt / 1000;
+    // Damped spring wire physics
+    const k = 280 + this.wireTension * 360;
+    const d = 9.5;
+    const acc = -k * this.wireAmp - d * this.wireVel;
+    this.wireVel += acc * s;
+    this.wireAmp += this.wireVel * s;
+
+    for (let i = this.grains.length - 1; i >= 0; i--) {
+      const g = this.grains[i];
+      g.t += dt;
+      if (g.t >= g.dur) {
+        this.grains.splice(i, 1);
+      } else if (g.mode === "burst" && g.t > 0) {
+        g.x += g.vx * s;
+        g.y += g.vy * s;
+        g.vx *= 0.94;
+        g.vy *= 0.94;
+      }
+    }
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const r = this.rings[i];
+      r.t += dt;
+      if (r.t >= r.dur) this.rings.splice(i, 1);
+    }
+  }
+
+  draw() {
+    this.resize();
+    if (!this.w || !this.h) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.scale(this.dpr, this.dpr);
+    ctx.clearRect(0, 0, this.w, this.h);
+
+    if (this.wireMode) {
+      const y = this.h * 0.54;
+      const isDark = document.documentElement.dataset.theme === "dark";
+      const wireColor = this.wireTension > 0.65 ? "#fa4138" : this.wireTension > 0.35 ? "#ffae19" : (isDark ? "#fff0da" : "#261924");
+      ctx.beginPath();
+      ctx.moveTo(14, y);
+      ctx.quadraticCurveTo(this.w * 0.5, y + this.wireAmp, this.w - 14, y);
+      ctx.strokeStyle = wireColor;
+      ctx.lineWidth = 2.6 + this.wireTension * 2.2;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      // Anchor pins
+      for (const px of [14, this.w - 14]) {
+        ctx.beginPath();
+        ctx.arc(px, y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = wireColor;
+        ctx.fill();
+      }
+    }
+
+    for (const r of this.rings) {
+      const p = Math.min(1, r.t / r.dur);
+      const rad = r.r + (r.maxR - r.r) * (1 - Math.pow(1 - p, 3));
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, rad, 0, Math.PI * 2);
+      ctx.strokeStyle = r.color;
+      ctx.globalAlpha = (1 - p) * 0.72;
+      ctx.lineWidth = 2.6 * (1 - p * 0.5);
+      ctx.stroke();
+    }
+
+    for (const g of this.grains) {
+      if (g.t < 0) continue;
+      const p = Math.min(1, g.t / g.dur);
+      let gx, gy;
+      if (g.mode === "stream") {
+        const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const inv = 1 - e;
+        gx = inv * inv * g.x0 + 2 * inv * e * g.cx + e * e * g.x1;
+        gy = inv * inv * g.y0 + 2 * inv * e * g.cy + e * e * g.y1;
+      } else {
+        gx = g.x;
+        gy = g.y;
+      }
+      ctx.globalAlpha = g.mode === "stream" ? Math.sin(p * Math.PI) * 0.95 + 0.15 : (1 - p);
+      ctx.fillStyle = g.color;
+      ctx.beginPath();
+      ctx.arc(gx, gy, g.r * (1 - p * 0.3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  get activeCount() { return this.grains.length + this.rings.length; }
+}
+
+function showToast(msg) {
+  const t = document.getElementById("studio-toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+    
+/* ============================================================================
+   DIRECTION 1: LIVE TURN — WIRE TENSION, 5s RUSH WAGER & BALATRO HITSTOP
+   ============================================================================ */
+const LiveTurn = (() => {
+  const weights = [0.28, 0.21, 0.16, 0.12, 0.09, 0.06, 0.05, 0.03];
+  const st = {
+    role: "speaker", // "speaker" | "listener"
+    seats: 6,
+    topicIdx: 0,
+    phase: "ready", // "ready" | "talk" | "reveal"
+    seconds: 8,
+    left: 8,
+    peekDuringTalk: true,
+    picks: {},       // seatIdx -> wordIdx
+    heard: [],       // word indices
+    offList: 0,
+    userPick: null,
+    combo: 0,
+    scoreTotal: 0,
+    roundsPlayed: 0,
+    raf: 0,
+    endsAt: 0,
+    lastBeat: 9,
+    revealIdx: 0,
+    revealRows: [],
+    revealTimers: [],
+    botTimers: [],
+  };
+  let canvas = null;
+
+  function drawWeighted() {
+    let r = Math.random(), acc = 0;
+    for (let i = 0; i < weights.length; i++) {
+      acc += weights[i];
+      if (r <= acc) return i;
+    }
+    return 0;
+  }
+
+  function clearTimers() {
+    cancelAnimationFrame(st.raf);
+    st.revealTimers.forEach(clearTimeout);
+    st.botTimers.forEach(clearTimeout);
+    st.revealTimers = [];
+    st.botTimers = [];
+  }
+
+  function seatFriends() {
+    st.picks = {};
+    const speaker = st.role === "speaker" ? 0 : 1;
+    for (let s = 0; s < st.seats; s++) {
+      if (s === speaker) continue;
+      if (st.role === "listener" && s === 0) continue;
+      st.picks[s] = drawWeighted();
+    }
+  }
+
+  function init() {
+    const c = document.getElementById("lt-canvas");
+    if (c && !canvas) {
+      canvas = new GrainCanvas(c);
+      canvas.wireMode = true;
+    }
+    seatFriends();
+    render();
+  }
+
+  function setTopic(idx) {
+    clearTimers();
+    st.topicIdx = (idx + TOPICS.length) % TOPICS.length;
+    st.phase = "ready";
+    st.heard = [];
+    st.offList = 0;
+    st.userPick = null;
+    st.combo = 0;
+    st.revealRows = [];
+    seatFriends();
+    if (canvas) { canvas.wireTension = 0; canvas.pluckWire(16); }
+    Sound.cue("wake");
+    render();
+  }
+
+  function startTurn(sec) {
+    clearTimers();
+    if (st.role === "listener" && st.userPick === null) {
+      showToast("Lock a prediction first before the speaker starts!");
+      Sound.cue("lift");
+      return;
+    }
+    st.seconds = sec;
+    st.left = sec;
+    st.phase = "talk";
+    st.heard = [];
+    st.offList = 0;
+    st.combo = 0;
+    st.lastBeat = sec + 1;
+    st.endsAt = performance.now() + sec * 1000;
+    Sound.cue("start");
+    if (canvas) {
+      canvas.wireTension = 0.2;
+      canvas.pluckWire(sec === 5 ? 42 : 28);
+      // Stream silent lock-in grains from every listener into the center wire
+      const w = canvas.w || 520, h = canvas.h || 220;
+      for (let s = 0; s < st.seats; s++) {
+        if (st.picks[s] !== undefined) {
+          const sx = 40 + ((w - 80) * s) / Math.max(1, st.seats - 1);
+          canvas.stream(sx, 26, w * 0.5, h * 0.54, SEAT_COLORS[s], 7, { duration: 420, arc: 18 });
+        }
+      }
+    }
+    render();
+
+    // If playing as Listener, bot speaker blurts 3 answers across the clock
+    if (st.role === "listener") {
+      const spoken = [];
+      while (spoken.length < 3) {
+        const w = drawWeighted();
+        if (!spoken.includes(w)) spoken.push(w);
+      }
+      const beats = sec === 5 ? [1100, 2600, 4050] : [1600, 3900, 6100];
+      spoken.forEach((wordIdx, k) => {
+        const tm = setTimeout(() => {
+          if (st.phase !== "talk") return;
+          sayAnswer(wordIdx);
+        }, beats[k]);
+        st.botTimers.push(tm);
+      });
+    }
+
+    const loop = (now) => {
+      if (st.phase !== "talk") return;
+      st.left = Math.max(0, (st.endsAt - now) / 1000);
+      const beat = Math.ceil(st.left);
+      const progress = 1 - st.left / st.seconds;
+      if (canvas) {
+        canvas.wireTension = Math.min(1, progress * (st.seconds === 5 ? 1.15 : 0.95));
+        if (Math.random() < 0.25 + progress * 0.45) {
+          const side = Math.random() < 0.5 ? 18 : (canvas.w || 520) - 18;
+          canvas.stream(side, (canvas.h || 220) * 0.54, (canvas.w || 520) * 0.5, (canvas.h || 220) * 0.54,
+            progress > 0.65 ? "#fa4138" : "#ffae19", 1, { duration: 360, arc: 6, size: 2.5 });
+        }
+      }
+      const clockEl = document.getElementById("lt-clock");
+      if (clockEl) {
+        clockEl.textContent = st.left > 0 ? st.left.toFixed(1) + "s" : "TIME!";
+        clockEl.classList.toggle("urgent", st.left <= 3);
+      }
+      const partEl = document.getElementById("lt-stat-particles");
+      if (partEl && canvas) partEl.textContent = String(canvas.activeCount);
+
+      if (beat !== st.lastBeat && beat <= Math.min(st.seconds, 5)) {
+        st.lastBeat = beat;
+        if (beat > 0 && beat <= 3) {
+          Sound.cue("tick", { beat });
+          if (canvas) canvas.pluckWire(14 + (4 - beat) * 7);
+        } else if (beat === 0) {
+          Sound.cue("stop");
+          finishTalk();
+          return;
+        }
+      }
+      st.raf = requestAnimationFrame(loop);
+    };
+    st.raf = requestAnimationFrame(loop);
+  }
+
+  function sayAnswer(wordIdx) {
+    if (st.phase !== "talk") return;
+    if (st.heard.length + st.offList >= 3) return;
+    if (wordIdx === "off") {
+      st.offList++;
+    } else {
+      if (st.heard.includes(wordIdx)) return;
+      st.heard.push(wordIdx);
+    }
+    st.combo++;
+    const total = st.heard.length + st.offList;
+    const isRushSweep = st.seconds === 5 && total === 3;
+    const hitMs = isRushSweep ? 85 : 55 + st.combo * 8;
+    const stageEl = document.getElementById("lt-stage-card");
+    Juice.hitstop(hitMs, stageEl, true);
+    Sound.cue(isRushSweep ? "bonus" : "combo", { combo: st.combo });
+    if (canvas) {
+      canvas.pluckWire(24 + st.combo * 10);
+      const w = canvas.w || 520, h = canvas.h || 220;
+      canvas.burst(w * 0.5, h * 0.54, isRushSweep ? "#ffcc35" : "#fa4138", isRushSweep ? 26 : 16, 130);
+    }
+    render();
+    if (total === 3) {
+      const tm = setTimeout(() => {
+        if (st.phase === "talk") finishTalk();
+      }, 420);
+      st.botTimers.push(tm);
+    }
+  }
+
+  function finishTalk() {
+    clearTimers();
+    st.phase = "reveal";
+    const lineup = Array.from({ length: st.seats }, (_, i) => i);
+    const speaker = st.role === "speaker" ? 0 : 1;
+    const count = st.heard.length + st.offList;
+    const res = Rules.settle(lineup, speaker, st.picks, st.heard, count, st.seconds);
+    const rows = Rules.awards({ result: res, lineup, picks: st.picks, speaker });
+    st.result = res;
+    st.revealRows = [];
+    st.roundsPlayed++;
+    st.scoreTotal += res.delta[0] || 0;
+    if (canvas) canvas.wireTension = 0.15;
+    render();
+
+    // Sequential Balatro Flow Reveal — one award every 460ms with meaningful grain streams!
+    rows.forEach((row, idx) => {
+      const tm = setTimeout(() => {
+        st.revealRows.push(row);
+        const w = canvas ? (canvas.w || 520) : 520;
+        const h = canvas ? (canvas.h || 220) : 220;
+        const stageEl = document.getElementById("lt-stage-card");
+        if (row.kind === "steal") {
+          const thief = row.ids[0];
+          const tx = 40 + ((w - 80) * thief) / Math.max(1, st.seats - 1);
+          Juice.hitstop(75, stageEl, true);
+          Sound.cue("steal");
+          Sound.blurt(thief);
+          if (canvas) {
+            canvas.stream(w * 0.5, h * 0.54, tx, 28, SEAT_COLORS[thief], 20, { duration: 480, arc: 42 });
+            canvas.burst(tx, 28, SEAT_COLORS[thief], 16, 95);
+            canvas.pluckWire(-34);
+          }
+        } else if (row.kind === "split") {
+          Juice.hitstop(65, stageEl, true);
+          Sound.cue("cancel");
+          if (canvas) {
+            row.ids.forEach((sid) => {
+              const sx = 40 + ((w - 80) * sid) / Math.max(1, st.seats - 1);
+              canvas.stream(sx, 28, w * 0.5, h * 0.54, SEAT_COLORS[sid], 10, { duration: 320, arc: 22 });
+            });
+            canvas.burst(w * 0.5, h * 0.54, "#ffcc35", 22, 120);
+            canvas.pluckWire(28);
+          }
+        } else if (row.kind === "bonus") {
+          Juice.hitstop(85, stageEl, false);
+          Sound.cue("bonus");
+          if (canvas) canvas.burst(w * 0.5, h * 0.54, "#a7dd37", 28, 145);
+        } else if (row.kind === "safe" || row.kind === "other") {
+          Sound.cue("select");
+          if (canvas) canvas.stream(w * 0.5, h * 0.54, 48, 28, "#15a8a3", 12, { duration: 400, arc: 26 });
+        }
+        render();
+      }, 180 + idx * 460);
+      st.revealTimers.push(tm);
+    });
+  }
+
+  function render() {
+    const root = document.getElementById("lt-mount");
+    if (!root) return;
+    const topic = TOPICS[st.topicIdx];
+    const speaker = st.role === "speaker" ? 0 : 1;
+    const totalSaid = st.heard.length + st.offList;
+    const lineup = Array.from({ length: st.seats }, (_, i) => i);
+
+    const seatChips = lineup.map((s) => {
+      const isSpk = s === speaker;
+      const locked = st.picks[s] !== undefined;
+      const stole = st.phase === "reveal" && st.revealRows.some((r) => r.kind === "steal" && r.ids.includes(s));
+      const cls = stole ? "stole" : isSpk ? "speaker" : locked ? "locked" : "";
+      const tag = stole ? "STEAL!" : isSpk ? "SPEAKER" : locked ? "SEALED" : "PICKING";
+      return '<span class="seat-chip ' + cls + '" data-lt-seat="' + s + '">' + mouthSvg(s, "mouth-svg sm") + '<span>' + esc(SEAT_NAMES[s]) + ' · ' + tag + '</span></span>';
+    }).join("");
+
+    const wordTiles = topic.words.map((word, idx) => {
+      const isHeard = st.heard.includes(idx);
+      const isMyPick = st.role === "listener" && st.userPick === idx;
+      let cls = "";
+      let meta = "";
+      if (st.phase === "reveal") {
+        const row = st.revealRows.find((r) => r.word === idx);
+        if (row) {
+          cls = row.kind === "steal" ? "steal" : row.kind === "split" ? "cancel" : row.kind === "safe" ? "safe" : "";
+          meta = row.kind === "steal" ? "STOLEN" : row.kind === "split" ? "CANCEL" : row.kind === "safe" ? "SAFE +1" : "MISS";
+        }
+      } else if (isHeard) {
+        cls = "heard";
+        meta = "SAID";
+      } else if (isMyPick) {
+        cls = "selected";
+        meta = "YOUR PICK";
+      }
+      const disabled = (st.role === "speaker" && st.phase !== "talk") || (st.role === "speaker" && (isHeard || totalSaid >= 3)) || (st.role === "listener" && st.phase !== "ready");
+      return '<button type="button" class="word-tile ' + cls + '" data-lt-word="' + idx + '" aria-pressed="' + (isHeard || isMyPick) + '" ' + (disabled ? "disabled" : "") + '><span>' + esc(word) + '</span>' + (meta ? '<span class="word-meta">' + meta + '</span>' : '') + '</button>';
+    }).join("");
+
+    const promptVisible = st.role === "listener" || st.phase !== "ready";
+    const peekHtml = st.role === "listener" && st.phase === "talk" && st.peekDuringTalk && st.userPick !== null
+      ? '<div class="tag gold mt-1">' + ico("eye") + ' Sealed Pick Peek: ' + esc(topic.words[st.userPick]) + '</div>'
+      : '';
+
+    const awardsHtml = st.phase === "reveal" ? st.revealRows.map((row) => {
+      const label = row.kind === "bonus" ? "Five-second rush bonus"
+        : row.kind === "other" ? row.points + " off-list valid answer" + (row.points > 1 ? "s" : "")
+        : topic.words[row.word];
+      const who = row.ids?.length ? row.ids.map((id) => SEAT_NAMES[id]).join(" & ") : "";
+      const badge = row.kind === "steal" ? SEAT_NAMES[row.ids[0]] + " +1 (STEAL)"
+        : row.kind === "split" ? SEAT_NAMES[speaker] + " +1 (PICKS CANCEL)"
+        : row.kind === "safe" ? SEAT_NAMES[speaker] + " +1 (UNCONTESTED)"
+        : row.kind === "other" ? SEAT_NAMES[speaker] + " +" + row.points + " (OFF-LIST)"
+        : row.kind === "bonus" ? SEAT_NAMES[speaker] + " +1 (UNSTEALABLE)"
+        : "Not said · 0";
+      return '<div class="award-row ' + row.kind + '"><div><strong>' + esc(label) + '</strong>' + (who ? '<div class="muted">' + esc(who) + '</div>' : '') + '</div><span class="tag ' + (row.kind === "steal" ? "hot" : row.kind === "bonus" ? "ok" : row.kind === "split" ? "gold" : "") + '">' + esc(badge) + '</span></div>';
+    }).join("") : '<p class="muted">Play a turn to watch prediction grains stream from each seated mouth to the spoken answers.</p>';
+
+    root.innerHTML =
+      '<div class="two-col">' +
+        '<div class="card" id="lt-stage-card">' +
+          '<div class="between">' +
+            '<div class="seg-group" role="group" aria-label="Role">' +
+              '<button type="button" data-lt-role="speaker" aria-pressed="' + (st.role === "speaker") + '">Speaker</button>' +
+              '<button type="button" data-lt-role="listener" aria-pressed="' + (st.role === "listener") + '">Listener</button>' +
+            '</div>' +
+            '<div class="row-flex">' +
+              '<div class="seg-group" role="group" aria-label="Seats">' +
+                [4, 6, 8].map((n) => '<button type="button" data-lt-seats="' + n + '" aria-pressed="' + (st.seats === n) + '">' + n + 'P</button>').join("") +
+              '</div>' +
+              '<button type="button" class="sm" data-lt-next-topic>' + ico("shuffle") + 'Topic #' + topic.id + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="seat-strip mt-2">' + seatChips + '</div>' +
+          '<div class="canvas-stage mt-2" id="lt-canvas-box">' +
+            '<canvas id="lt-canvas"></canvas>' +
+            '<div class="canvas-overlay">' +
+              '<div class="prompt-hero">' +
+                '<div class="eyebrow">Deck #' + topic.id + ' · ' + (st.phase === "ready" ? (st.role === "speaker" ? "Wager before seeing topic" : "Lock 1 prediction secretly") : st.phase === "talk" ? "Wire live · " + totalSaid + " of 3 blurted" : "Flow reveal complete") + '</div>' +
+                '<div class="prompt-text">' + (promptVisible ? esc(topic.prompt) : "TOPIC SEALED — CHOOSE YOUR CLOCK") + '</div>' +
+                '<div class="clock-readout ' + (st.phase === "talk" && st.left <= 3 ? "urgent" : "") + '" id="lt-clock">' + (st.phase === "talk" ? st.left.toFixed(1) + "s" : st.phase === "reveal" ? "DONE" : st.seconds + ".0s") + '</div>' +
+                '<div>' + peekHtml + '</div>' +
+              '</div>' +
+              '<div class="row-flex" style="justify-content:center; margin-top: 8px;">' +
+                (st.phase === "ready"
+                  ? '<button type="button" class="primary" data-lt-start="8">' + ico("play") + 'Start · 8s Safe</button>' +
+                    '<button type="button" class="gold" data-lt-start="5">' + ico("bolt") + 'Risk It · 5s (+1 Bonus)</button>'
+                  : st.phase === "talk"
+                    ? (st.role === "speaker"
+                        ? '<button type="button" class="teal sm" data-lt-word="off" ' + (totalSaid >= 3 ? "disabled" : "") + '>' + ico("plus") + 'Say Off-List Answer (' + st.offList + ')</button>' +
+                          '<button type="button" class="sm" data-lt-finish>' + ico("check") + 'Cut Clock & Reveal</button>'
+                        : '<span class="tag hot">' + esc(SEAT_NAMES[1]) + ' is speaking out loud...</span>')
+                    : '<button type="button" class="primary" data-lt-replay>' + ico("reset") + 'Next Turn</button>') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="word-grid mt-2">' + wordTiles + '</div>' +
+          (st.role === "listener"
+            ? '<div class="between mt-2"><label class="row-flex muted"><input type="checkbox" id="lt-peek-chk" ' + (st.peekDuringTalk ? "checked" : "") + '> Enable Listener Peek during Talk (fixes Audit #5)</label></div>'
+            : '') +
+          '<div class="telemetry-bar">' +
+            '<div class="stat-box"><div class="stat-label">Hitstop</div><div class="stat-val">' + Juice.lastHitstopMs + 'ms</div></div>' +
+            '<div class="stat-box"><div class="stat-label">Combo Beat</div><div class="stat-val">' + st.combo + '/3</div></div>' +
+            '<div class="stat-box"><div class="stat-label">Live Grains</div><div class="stat-val" id="lt-stat-particles">' + (canvas ? canvas.activeCount : 0) + '</div></div>' +
+            '<div class="stat-box"><div class="stat-label">Your Score</div><div class="stat-val">' + st.scoreTotal + ' pts</div></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-title"><span>Flow Reveal Cascade</span><span class="tag">' + (st.seconds === 5 ? "5s Rush" : "8s Standard") + '</span></div>' +
+          '<div class="award-list">' + awardsHtml + '</div>' +
+          '<div class="mt-3 finding-fix"><strong>Why this feels 100x deeper:</strong> Every grain carries real state — lock-in streams flow silently from seated mouths into the wire, steals siphon vermilion points straight to the lone wolf with a 75ms Balatro hitstop, and collisions ricochet sparks back to the speaker.</div>' +
+        '</div>' +
+      '</div>';
+
+    // Rebind canvas instance to freshly rendered <canvas>
+    const newCanvas = document.getElementById("lt-canvas");
+    if (newCanvas) {
+      const prevAmp = canvas ? canvas.wireAmp : 0;
+      const prevTension = canvas ? canvas.wireTension : 0;
+      const prevGrains = canvas ? canvas.grains : [];
+      const prevRings = canvas ? canvas.rings : [];
+      canvas = new GrainCanvas(newCanvas);
+      canvas.wireMode = true;
+      canvas.wireAmp = prevAmp;
+      canvas.wireTension = prevTension;
+      canvas.grains = prevGrains;
+      canvas.rings = prevRings;
+      canvas.draw();
+      if (canvas.grains.length || canvas.rings.length || st.phase === "talk") canvas.ensureLoop();
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-lt-role],[data-lt-seats],[data-lt-next-topic],[data-lt-start],[data-lt-word],[data-lt-finish],[data-lt-replay]");
+    if (!b) return;
+    if (b.dataset.ltRole) {
+      clearTimers();
+      st.role = b.dataset.ltRole;
+      st.phase = "ready"; st.heard = []; st.offList = 0; st.userPick = null; st.revealRows = [];
+      seatFriends();
+      Sound.cue("select");
+      render();
+    } else if (b.dataset.ltSeats) {
+      clearTimers();
+      st.seats = Number(b.dataset.ltSeats);
+      st.phase = "ready"; st.heard = []; st.offList = 0; st.userPick = null; st.revealRows = [];
+      seatFriends();
+      Sound.cue("select");
+      render();
+    } else if ("ltNextTopic" in b.dataset) {
+      setTopic(st.topicIdx + 1);
+    } else if (b.dataset.ltStart) {
+      startTurn(Number(b.dataset.ltStart));
+    } else if (b.dataset.ltWord !== undefined) {
+      const val = b.dataset.ltWord === "off" ? "off" : Number(b.dataset.ltWord);
+      if (st.role === "listener" && st.phase === "ready" && typeof val === "number") {
+        st.userPick = val;
+        st.picks[0] = val;
+        Sound.cue("lock");
+        if (canvas) canvas.stream(44, 26, (canvas.w || 520) * 0.5, (canvas.h || 220) * 0.54, SEAT_COLORS[0], 12, { duration: 420 });
+        render();
+      } else if (st.role === "speaker" && st.phase === "talk") {
+        sayAnswer(val);
+      }
+    } else if ("ltFinish" in b.dataset) {
+      Sound.cue("stop");
+      finishTalk();
+    } else if ("ltReplay" in b.dataset) {
+      setTopic(st.topicIdx + 1);
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "lt-peek-chk") {
+      st.peekDuringTalk = e.target.checked;
+      render();
+    }
+  });
+
+  return { init, render };
+})();
+
+/* ============================================================================
+   DIRECTION 2: COLLISION LAB — 4-8 PLAYER MIND-READ & GAME-THEORY MATRIX
+   ============================================================================ */
+const CollisionLab = (() => {
+  const weights = [0.28, 0.21, 0.16, 0.12, 0.09, 0.06, 0.05, 0.03];
+  const EMPIRICAL = {
+    4: { spk: 2.04, steal: 32.2, split: 8.7, safe: 59.1 },
+    5: { spk: 1.97, steal: 34.3, split: 14.8, safe: 50.9 },
+    6: { spk: 1.96, steal: 34.6, split: 21.5, safe: 43.9 },
+    7: { spk: 1.98, steal: 34.2, split: 27.8, safe: 38.0 },
+    8: { spk: 2.01, steal: 32.9, split: 33.5, safe: 33.7 },
+  };
+  const st = {
+    seats: 8,
+    mode: "listener", // "listener" | "speaker"
+    xray: true,
+    topicIdx: 4,
+    myPick: 3,
+    myWriteIn: "",
+    spkPicks: [0, 1, 3],
+    lastOutcome: null,
+    heat: new Array(8).fill(0),
+    simRuns: 0,
+    wins: 0,
+    cancels: 0,
+    tries: 0,
+  };
+  let canvas = null;
+
+  function drawZipf() {
+    let r = Math.random(), a = 0;
+    for (let i = 0; i < weights.length; i++) { a += weights[i]; if (r <= a) return i; }
+    return 0;
+  }
+
+  function fireRound() {
+    const topic = TOPICS[st.topicIdx];
+    const lineup = Array.from({ length: st.seats }, (_, i) => i);
+    const speaker = st.mode === "speaker" ? 0 : 1;
+    const rawPicks = {};
+
+    for (const s of lineup) {
+      if (s === speaker) continue;
+      if (st.mode === "listener" && s === 0) {
+        rawPicks[0] = st.myWriteIn.trim() ? st.myWriteIn.trim() : st.myPick;
+      } else {
+        rawPicks[s] = drawZipf();
+      }
+    }
+
+    const menu = Rules.ballot(topic.words, rawPicks, true);
+    let heard = [];
+    if (st.mode === "speaker") {
+      heard = st.spkPicks.slice(0, 3);
+      if (heard.length < 3) {
+        showToast("Pick 3 answers to bait the table!");
+        return;
+      }
+    } else {
+      const set = new Set();
+      while (set.size < 3) set.add(drawZipf());
+      heard = [...set];
+    }
+
+    const res = Rules.settle(lineup, speaker, menu.picks, heard, heard.length, 8);
+    const rows = Rules.awards({ result: res, lineup, picks: menu.picks, speaker });
+    st.lastOutcome = { menu, heard, res, rows, speaker };
+    st.tries++;
+
+    const stageEl = document.getElementById("cl-card");
+    if (st.mode === "listener") {
+      const myWord = menu.picks[0];
+      const myRow = rows.find((r) => r.word === myWord);
+      if (myRow?.kind === "steal") {
+        st.wins++;
+        Juice.hitstop(75, stageEl, true);
+        Sound.cue("steal");
+        Sound.blurt(0);
+      } else if (myRow?.kind === "split") {
+        st.cancels++;
+        Juice.hitstop(65, stageEl, true);
+        Sound.cue("cancel");
+      } else {
+        Sound.cue("lift");
+      }
+    } else {
+      if (res.delta[0] === 3) {
+        st.wins++;
+        Juice.hitstop(80, stageEl, false);
+        Sound.cue("bonus");
+      } else {
+        Juice.hitstop(55, stageEl, true);
+        Sound.cue("reveal");
+      }
+    }
+
+    // Stream grains from seated mouths to their chosen word column
+    if (canvas) {
+      const w = canvas.w || 520, h = canvas.h || 140;
+      for (const s of lineup) {
+        if (s === speaker) continue;
+        const wIdx = Math.min(7, menu.picks[s] ?? 0);
+        const sx = 34 + ((w - 68) * s) / Math.max(1, st.seats - 1);
+        const tx = 34 + ((w - 68) * wIdx) / 7;
+        canvas.stream(sx, 22, tx, h - 22, SEAT_COLORS[s], 9, { duration: 460, arc: 24 });
+      }
+      heard.forEach((hIdx) => {
+        const hx = 34 + ((w - 68) * hIdx) / 7;
+        canvas.burst(hx, h - 22, "#ffcc35", 10, 80);
+      });
+    }
+    render();
+  }
+
+  function runSim100() {
+    const stealsByWord = new Array(8).fill(0);
+    const cancelsByWord = new Array(8).fill(0);
+    const lineup = Array.from({ length: st.seats }, (_, i) => i);
+    for (let t = 0; t < 200; t++) {
+      const picks = {};
+      for (let s = 1; s < st.seats; s++) picks[s] = drawZipf();
+      const heard = new Set();
+      while (heard.size < 3) heard.add(drawZipf());
+      for (const w of heard) {
+        const hits = lineup.filter((id) => id !== 0 && picks[id] === w).length;
+        if (hits === 1) stealsByWord[w]++;
+        else if (hits > 1) cancelsByWord[w]++;
+      }
+    }
+    const maxS = Math.max(1, ...stealsByWord);
+    st.heat = stealsByWord.map((v) => Math.round((v / maxS) * 100));
+    st.simRuns += 200;
+    Sound.cue("reveal");
+    if (canvas) {
+      const w = canvas.w || 520, h = canvas.h || 140;
+      for (let i = 0; i < 8; i++) {
+        const tx = 34 + ((w - 68) * i) / 7;
+        canvas.stream(w * 0.5, 22, tx, h - 22, st.heat[i] > 70 ? "#fa4138" : "#15a8a3", Math.max(3, Math.round(st.heat[i] / 12)), { duration: 480 });
+      }
+    }
+    showToast("Simulated 200 turns at " + st.seats + " seats — notice how Rank #3-#5 beats Rank #1!");
+    render();
+  }
+
+  function init() { render(); }
+
+  function render() {
+    const root = document.getElementById("cl-mount");
+    if (!root) return;
+    const topic = TOPICS[st.topicIdx];
+    const emp = EMPIRICAL[st.seats];
+
+    const tiles = topic.words.map((word, i) => {
+      const prob = Math.round(weights[i] * 100);
+      const isSelected = st.mode === "listener" ? (!st.myWriteIn.trim() && st.myPick === i) : st.spkPicks.includes(i);
+      let cls = isSelected ? "selected" : "";
+      let meta = st.xray ? "Rank #" + (i + 1) + " · " + prob + "%" : "";
+      if (st.lastOutcome) {
+        const row = st.lastOutcome.rows.find((r) => r.word === i);
+        if (row) {
+          if (row.kind === "steal") { cls = "steal"; meta = "STEAL (" + SEAT_NAMES[row.ids[0]] + ")"; }
+          else if (row.kind === "split") { cls = "cancel"; meta = "CANCEL (" + row.ids.length + " picks)"; }
+          else if (row.kind === "safe") { cls = "safe"; meta = "SAFE +1"; }
+        }
+      }
+      const heatBar = st.simRuns > 0
+        ? '<div class="gravity-bar" title="Empirical Steal Sweet-Spot Density"><div class="gravity-fill" style="width:' + st.heat[i] + '%; background: var(--teal);"></div></div>'
+        : (st.xray ? '<div class="gravity-bar"><div class="gravity-fill" style="width:' + Math.min(100, prob * 3.2) + '%;"></div></div>' : '');
+      return '<button type="button" class="word-tile ' + cls + '" data-cl-word="' + i + '" aria-pressed="' + isSelected + '"><span>' + esc(word) + '</span>' + (meta ? '<span class="word-meta">' + esc(meta) + '</span>' : '') + heatBar + '</button>';
+    }).join("");
+
+    let verdictBanner = '<p class="muted">Lock a prediction (or write your own inside joke) and fire the speaker to see collision physics live.</p>';
+    if (st.lastOutcome) {
+      const { menu, res, rows, speaker } = st.lastOutcome;
+      if (st.mode === "listener") {
+        const myWord = menu.picks[0];
+        const myRow = rows.find((r) => r.word === myWord);
+        if (myRow?.kind === "steal") {
+          verdictBanner = '<div class="award-row steal"><div><strong>LONE WOLF STEAL!</strong><div class="muted">Only you predicted "' + esc(menu.words[myWord]) + '" — point siphoned from ' + esc(SEAT_NAMES[speaker]) + '.</div></div><span class="tag hot">+1 STEAL</span></div>';
+        } else if (myRow?.kind === "split") {
+          verdictBanner = '<div class="award-row split"><div><strong>COLLISION CANCEL!</strong><div class="muted">' + myRow.ids.map((id) => SEAT_NAMES[id]).join(" & ") + ' all picked "' + esc(menu.words[myWord]) + '" — you cancelled each other out!</div></div><span class="tag gold">SPEAKER +1</span></div>';
+        } else {
+          verdictBanner = '<div class="award-row miss"><div><strong>NOT SAID</strong><div class="muted">' + esc(SEAT_NAMES[speaker]) + ' said: ' + st.lastOutcome.heard.map((w) => menu.words[w]).join(", ") + '.</div></div><span class="tag">0 PTS</span></div>';
+        }
+      } else {
+        verdictBanner = '<div class="award-row safe"><div><strong>YOU KEPT ' + res.delta[0] + ' OF 3 POINTS</strong><div class="muted">' + rows.filter((r) => r.kind === "split").length + ' collision cancels saved you · ' + rows.filter((r) => r.kind === "steal").length + ' lone wolves stole from you.</div></div><span class="tag ok">+' + res.delta[0] + ' PTS</span></div>';
+      }
+    }
+
+    root.innerHTML =
+      '<div class="two-col">' +
+        '<div class="card" id="cl-card">' +
+          '<div class="between">' +
+            '<div class="seg-group" role="group" aria-label="Lab Mode">' +
+              '<button type="button" data-cl-mode="listener" aria-pressed="' + (st.mode === "listener") + '">Listener Bluff</button>' +
+              '<button type="button" data-cl-mode="speaker" aria-pressed="' + (st.mode === "speaker") + '">Speaker Bait</button>' +
+            '</div>' +
+            '<div class="seg-group" role="group" aria-label="Table Size">' +
+              [4, 5, 6, 7, 8].map((n) => '<button type="button" data-cl-seats="' + n + '" aria-pressed="' + (st.seats === n) + '">' + n + 'P</button>').join("") +
+            '</div>' +
+          '</div>' +
+          '<div class="between mt-2">' +
+            '<div><div class="eyebrow">Topic #' + topic.id + '</div><strong>' + esc(topic.prompt) + '</strong></div>' +
+            '<div class="row-flex">' +
+              '<button type="button" class="sm" data-cl-xray aria-pressed="' + st.xray + '">' + ico("eye") + 'X-Ray</button>' +
+              '<button type="button" class="sm" data-cl-next>' + ico("shuffle") + 'Shuffle</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="canvas-stage mt-2" style="min-height:110px;">' +
+            '<canvas id="cl-canvas"></canvas>' +
+            '<div class="canvas-overlay between" style="padding:10px 12px;">' +
+              '<span class="eyebrow">' + (st.seats - 1) + ' listeners predicting simultaneously</span>' +
+              '<span class="tag ' + (emp.split > 25 ? "hot" : "gold") + '">Collision rate: ' + emp.split + '%</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="word-grid mt-2">' + tiles + '</div>' +
+          (st.mode === "listener"
+            ? '<div class="input-row"><input class="text-input" id="cl-writein" maxlength="36" placeholder="Or type a wild inside-joke write-in..." value="' + esc(st.myWriteIn) + '"></div>'
+            : '<p class="muted mt-1">Tap exactly 3 words you would blurt out loud (' + st.spkPicks.length + '/3 selected). At 8P, saying Rank #1 often forces friends to collide!</p>') +
+          '<div class="row-flex mt-2">' +
+            '<button type="button" class="primary" data-cl-fire>' + ico("bolt") + (st.mode === "listener" ? "Fire Speaker's 3 Answers" : "Test Your 3 Answers vs Table") + '</button>' +
+            '<button type="button" class="teal" data-cl-sim>' + ico("spark") + 'Run 200-Turn Steal Heatmap</button>' +
+          '</div>' +
+          '<div class="mt-2">' + verdictBanner + '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-title"><span>The 4-to-8 Player Paradox</span><span class="tag gold">75k-Turn Proof</span></div>' +
+          '<p class="muted">Running Tripwire’s exact <code>settle()</code> rule across 15,000 turns per table size reveals why the game scales so brilliantly: speaker EV stays invariant at ~2.0/3 while collisions quadruple!</p>' +
+          '<table class="balance-table"><thead><tr><th>Seats</th><th>Speaker EV</th><th>Steal %</th><th>Cancel %</th><th>Safe %</th></tr></thead><tbody>' +
+            [4, 5, 6, 7, 8].map((n) => {
+              const e = EMPIRICAL[n];
+              const hi = n === st.seats ? ' style="background: var(--card-alt); font-weight:800;"' : '';
+              return '<tr' + hi + '><td>' + n + 'P</td><td>' + e.spk.toFixed(2) + '/3</td><td>' + e.steal + '%</td><td>' + e.split + '%</td><td>' + e.safe + '%</td></tr>';
+            }).join("") +
+          '</tbody></table>' +
+          '<div class="telemetry-bar mt-2" style="grid-template-columns: repeat(3, 1fr);">' +
+            '<div class="stat-box"><div class="stat-label">Rounds</div><div class="stat-val">' + st.tries + '</div></div>' +
+            '<div class="stat-box"><div class="stat-label">Steals/Sweeps</div><div class="stat-val">' + st.wins + '</div></div>' +
+            '<div class="stat-box"><div class="stat-label">Jinx Cancels</div><div class="stat-val">' + st.cancels + '</div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    const c = document.getElementById("cl-canvas");
+    if (c) {
+      const oldG = canvas ? canvas.grains : [];
+      const oldR = canvas ? canvas.rings : [];
+      canvas = new GrainCanvas(c);
+      canvas.grains = oldG;
+      canvas.rings = oldR;
+      canvas.draw();
+      if (canvas.grains.length || canvas.rings.length) canvas.ensureLoop();
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cl-mode],[data-cl-seats],[data-cl-word],[data-cl-xray],[data-cl-next],[data-cl-fire],[data-cl-sim]");
+    if (!b) return;
+    if (b.dataset.clMode) {
+      st.mode = b.dataset.clMode; st.lastOutcome = null; Sound.cue("select"); render();
+    } else if (b.dataset.clSeats) {
+      st.seats = Number(b.dataset.clSeats); st.lastOutcome = null; st.simRuns = 0; st.heat.fill(0); Sound.cue("select"); render();
+    } else if (b.dataset.clWord !== undefined) {
+      const idx = Number(b.dataset.clWord);
+      if (st.mode === "listener") {
+        st.myPick = idx; st.myWriteIn = ""; Sound.cue("lock"); render();
+      } else {
+        if (st.spkPicks.includes(idx)) st.spkPicks = st.spkPicks.filter((x) => x !== idx);
+        else if (st.spkPicks.length < 3) st.spkPicks.push(idx);
+        Sound.cue("select"); render();
+      }
+    } else if ("clXray" in b.dataset) {
+      st.xray = !st.xray; Sound.cue("press"); render();
+    } else if ("clNext" in b.dataset) {
+      st.topicIdx = (st.topicIdx + 1) % TOPICS.length; st.lastOutcome = null; Sound.cue("wake"); render();
+    } else if ("clFire" in b.dataset) {
+      fireRound();
+    } else if ("clSim" in b.dataset) {
+      runSim100();
+    }
+  });
+
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "cl-writein") {
+      st.myWriteIn = e.target.value;
+    }
+  });
+
+  return { init, render };
+})();
+
+/* ============================================================================
+   DIRECTION 3: VERDICT FORGE — 1-THUMB MAGNETIC HOST JUDGE DESK
+   ============================================================================ */
+const VerdictForge = (() => {
+  const SCENARIOS = [
+    {
+      name: "Irregular Plurals Trap",
+      prompt: "Things a magician makes disappear",
+      base: ["rabbit", "coin", "card", "person", "hat", "watch", "scarf", "money"],
+      picks: { 1: 6, 2: "scarves", 3: 3, 4: "people", 5: "dove" },
+      heardHint: "Speaker blurted: 'scarf, people, dove'",
+      aiOffer: [6, 8],
+    },
+    {
+      name: "Beach Bag Compounds",
+      prompt: "What goes in a beach bag?",
+      base: ["towel", "sunscreen", "sandals", "hat", "book", "water", "sunglasses", "snacks"],
+      picks: { 1: 1, 2: "sun screen", 3: 6, 4: "sun glasses", 5: "flip flops" },
+      heardHint: "Speaker blurted: 'sunscreen, sunglasses, flip flops'",
+      aiOffer: [2, 10],
+    },
+    {
+      name: "Shoes & Sneakers",
+      prompt: "Things that come in pairs",
+      base: ["shoes", "socks", "eyes", "ears", "gloves", "twins", "earrings", "hands"],
+      picks: { 1: 0, 2: "sneakers", 3: "kicks", 4: 1, 5: 4 },
+      heardHint: "Speaker blurted: 'sneakers, socks, chopsticks'",
+      aiOffer: [0, 8],
+    },
+    {
+      name: "Things That Melt",
+      prompt: "Things that melt",
+      base: ["ice", "ice cream", "chocolate", "butter", "cheese", "snow", "wax", "plastic"],
+      picks: { 1: 1, 2: "icecream", 3: "gelato", 4: 2, 5: 5 },
+      heardHint: "Speaker blurted: 'ice cream, chocolate, snow'",
+      aiOffer: [1, 9],
+    },
+  ];
+
+  const st = {
+    scenIdx: 0,
+    useFixedNormalizer: false,
+    linkMode: false,
+    linkFirst: null,
+    heard: new Set(),
+    other: 0,
+    groups: [],
+    seconds: 5,
+    revealed: false,
+  };
+  let canvas = null;
+
+  function currentBallot() {
+    const sc = SCENARIOS[st.scenIdx];
+    return Rules.ballot(sc.base, sc.picks, st.useFixedNormalizer);
+  }
+
+  function resetScen() {
+    st.heard = new Set();
+    st.other = 0;
+    st.groups = [];
+    st.linkFirst = null;
+    st.revealed = false;
+  }
+
+  function mergePair(a, b) {
+    if (a === b) return;
+    const flatA = st.groups.find((g) => g[0] === a) || [a];
+    const flatB = st.groups.find((g) => g[0] === b) || [b];
+    const merged = [...new Set([...flatA, ...flatB])].sort((x, y) => x - y);
+    const hadA = st.heard.has(a);
+    const hadB = st.heard.has(b);
+    const newCount = st.heard.size + st.other + 1 - (hadA ? 1 : 0) - (hadB ? 1 : 0);
+    if (newCount > 3) {
+      showToast("Unmark one answer first (max 3 slots).");
+      Sound.cue("lift");
+      return;
+    }
+    st.groups = st.groups.filter((g) => g[0] !== a && g[0] !== b);
+    st.groups.push(merged);
+    st.heard.delete(a);
+    st.heard.delete(b);
+    st.heard.add(merged[0]);
+    st.linkFirst = null;
+    st.revealed = false;
+    Juice.hitstop(55, document.getElementById("vf-card"), false);
+    Sound.cue("merge");
+    if (canvas) {
+      const w = canvas.w || 520, h = canvas.h || 72;
+      canvas.stream(w * 0.25, h * 0.5, w * 0.5, h * 0.5, "#15a8a3", 10, { duration: 300, arc: 12 });
+      canvas.stream(w * 0.75, h * 0.5, w * 0.5, h * 0.5, "#fa4138", 10, { duration: 300, arc: 12 });
+      canvas.burst(w * 0.5, h * 0.5, "#ffcc35", 16, 95);
+    }
+    render();
+  }
+
+  function init() { render(); }
+
+  function render() {
+    const root = document.getElementById("vf-mount");
+    if (!root) return;
+    const sc = SCENARIOS[st.scenIdx];
+    const raw = currentBallot();
+    const combined = Rules.combine(raw, st.groups);
+    const count = st.heard.size + st.other;
+    const folded = st.groups.flat();
+
+    // Auto-detect valid suggestion still unmerged
+    const offers = [];
+    if (sc.aiOffer) {
+      const [oa, ob] = sc.aiOffer;
+      if (oa < raw.words.length && ob < raw.words.length && !folded.includes(oa) && !folded.includes(ob)) {
+        offers.push([oa, ob]);
+      }
+    }
+
+    const tilesHtml = combined.words.map((label, i) => {
+      const grp = st.groups.find((g) => g.includes(i));
+      if (grp && i !== grp[0]) return "";
+      const isMarked = st.heard.has(i);
+      const isLinkFirst = st.linkFirst === i;
+      const isExtra = i >= 8;
+      const disabled = !st.linkMode && !isMarked && count >= 3;
+      return '<div style="display:flex; flex-direction:column; gap:4px;">' +
+        '<button type="button" class="word-tile ' + (isLinkFirst ? "link-pick" : isMarked ? "heard" : "") + '" data-vf-word="' + i + '" aria-pressed="' + isMarked + '" ' + (disabled ? "disabled" : "") + '>' +
+          '<span>' + esc(label) + '</span>' +
+          '<span class="word-meta">' + (grp ? "MERGED (" + grp.length + ")" : isLinkFirst ? "TAP PARTNER" : isExtra ? "WRITE-IN · ANON" : "QUICK PICK") + '</span>' +
+        '</button>' +
+        (grp ? '<button type="button" class="ghost sm" data-vf-split="' + i + '">Split group</button>' : '') +
+      '</div>';
+    }).join("");
+
+    let revealHtml = '<p class="muted">Zero player names or backer counts leak on the judging desk. Mark up to 3 answers and hit <strong>Reveal Verdict</strong> to unmask the table.</p>';
+    if (st.revealed) {
+      const lineup = [0, 1, 2, 3, 4, 5];
+      const res = Rules.settle(lineup, 0, combined.picks, [...st.heard], count, st.seconds);
+      const rows = Rules.awards({ result: res, lineup, picks: combined.picks, speaker: 0 });
+      revealHtml =
+        '<div class="tag ok mb-1">Speaker (You) keeps ' + (res.delta[0] - res.bonus) + ' of ' + count + (res.bonus ? ' + 1 speed bonus' : '') + '</div>' +
+        '<div class="award-list mt-1">' +
+        rows.map((r) => {
+          const wLabel = r.kind === "bonus" ? "Five-second rush bonus" : r.kind === "other" ? r.points + " off-list answer(s)" : combined.words[r.word];
+          const backers = r.ids?.length ? r.ids.map((id) => SEAT_NAMES[id]).join(" & ") : "No backers";
+          const note = r.kind === "steal" ? SEAT_NAMES[r.ids[0]] + " +1 STEAL" : r.kind === "split" ? "CANCEL -> Speaker +1" : r.kind === "safe" ? "Safe -> Speaker +1" : r.kind === "bonus" ? "Speaker +1" : r.kind === "other" ? "Speaker +" + r.points : "Miss";
+          return '<div class="award-row ' + r.kind + '"><div><strong>' + esc(wLabel) + '</strong><div class="muted">' + esc(backers) + '</div></div><span class="tag ' + (r.kind === "steal" ? "hot" : r.kind === "split" ? "gold" : "") + '">' + esc(note) + '</span></div>';
+        }).join("") +
+        '</div>';
+    }
+
+    root.innerHTML =
+      '<div class="two-col">' +
+        '<div class="card" id="vf-card">' +
+          '<div class="between">' +
+            '<div class="row-flex">' +
+              SCENARIOS.map((s, idx) => '<button type="button" class="sm ' + (idx === st.scenIdx ? "gold" : "") + '" data-vf-scen="' + idx + '">' + esc(s.name) + '</button>').join("") +
+            '</div>' +
+          '</div>' +
+          '<div class="between mt-2">' +
+            '<div><div class="eyebrow">Host Judging Desk (Anonymous)</div><strong>' + esc(sc.prompt) + '</strong><div class="muted">' + esc(sc.heardHint) + '</div></div>' +
+            '<div class="seg-group" role="group" aria-label="Normalizer">' +
+              '<button type="button" data-vf-norm="0" aria-pressed="' + (!st.useFixedNormalizer) + '">Current rules.js</button>' +
+              '<button type="button" data-vf-norm="1" aria-pressed="' + st.useFixedNormalizer + '">Fixed Normalizer</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="canvas-stage mt-2" style="min-height:66px;">' +
+            '<canvas id="vf-canvas"></canvas>' +
+            '<div class="canvas-overlay between" style="padding:10px 12px;">' +
+              '<div class="row-flex">' +
+                '<button type="button" class="sm ' + (st.linkMode ? "teal" : "") + '" data-vf-linkmode aria-pressed="' + st.linkMode + '">' + ico("link") + (st.linkMode ? "Magnetic Merge: ON (Tap 2 tiles)" : "1-Thumb Magnetic Merge") + '</button>' +
+                '<div class="seg-group"><button type="button" data-vf-sec="8" aria-pressed="' + (st.seconds === 8) + '">8s</button><button type="button" data-vf-sec="5" aria-pressed="' + (st.seconds === 5) + '">5s Rush</button></div>' +
+              '</div>' +
+              '<span class="tag ' + (count === 3 ? "hot" : "gold") + '">' + count + ' / 3 Slots' + (st.seconds === 5 && count === 3 ? " · +1 Bonus" : "") + '</span>' +
+            '</div>' +
+          '</div>' +
+          (offers.length ? offers.map(([oa, ob]) =>
+            '<div class="award-row split mt-2"><div><strong>Same answer? (clef-2 / alias offer)</strong><div class="muted">' + esc(raw.words[oa]) + ' + ' + esc(raw.words[ob]) + ' -> pools all predictors into 1 slot</div></div><button type="button" class="sm gold" data-vf-offer="' + oa + ',' + ob + '">' + ico("link") + 'Snap Merge</button></div>'
+          ).join("") : '') +
+          '<div class="word-grid mt-2">' + tilesHtml + '</div>' +
+          '<div class="between mt-2">' +
+            '<div class="row-flex">' +
+              '<span class="eyebrow">Off-list valid:</span>' +
+              '<button type="button" class="sm" data-vf-other="-1" ' + (st.other <= 0 ? "disabled" : "") + '>' + ico("minus") + '</button>' +
+              '<strong>' + st.other + '</strong>' +
+              '<button type="button" class="sm" data-vf-other="1" ' + (count >= 3 ? "disabled" : "") + '>' + ico("plus") + '</button>' +
+            '</div>' +
+            '<button type="button" class="primary" data-vf-reveal>' + ico("check") + 'Reveal Verdict</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-title"><span>Live Unmasking & Proof</span><span class="tag">' + (st.useFixedNormalizer ? "Fixed" : "Current") + '</span></div>' +
+          revealHtml +
+          '<div class="mt-3 finding-fix"><strong>Compare Normalizers:</strong> On <em>Irregular Plurals Trap</em>, Current <code>rules.js</code> splits <code>scarf</code> &amp; <code>scarves</code> and <code>person</code> &amp; <code>people</code> into 2 extra write-ins. Flip to <strong>Fixed Normalizer</strong> and watch them auto-collide before the host even sees the desk!</div>' +
+        '</div>' +
+      '</div>';
+
+    const c = document.getElementById("vf-canvas");
+    if (c) {
+      const oldG = canvas ? canvas.grains : [];
+      canvas = new GrainCanvas(c);
+      canvas.grains = oldG;
+      canvas.draw();
+      if (canvas.grains.length) canvas.ensureLoop();
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-vf-scen],[data-vf-norm],[data-vf-linkmode],[data-vf-sec],[data-vf-word],[data-vf-split],[data-vf-offer],[data-vf-other],[data-vf-reveal]");
+    if (!b) return;
+    if (b.dataset.vfScen !== undefined) {
+      st.scenIdx = Number(b.dataset.vfScen); resetScen(); Sound.cue("wake"); render();
+    } else if (b.dataset.vfNorm !== undefined) {
+      st.useFixedNormalizer = b.dataset.vfNorm === "1"; resetScen(); Sound.cue("select"); render();
+    } else if ("vfLinkmode" in b.dataset) {
+      st.linkMode = !st.linkMode; st.linkFirst = null; Sound.cue("press"); render();
+    } else if (b.dataset.vfSec) {
+      st.seconds = Number(b.dataset.vfSec); st.revealed = false; Sound.cue("select"); render();
+    } else if (b.dataset.vfWord !== undefined) {
+      const id = Number(b.dataset.vfWord);
+      st.revealed = false;
+      if (st.linkMode) {
+        if (st.linkFirst === null) { st.linkFirst = id; Sound.cue("select"); render(); }
+        else if (st.linkFirst === id) { st.linkFirst = null; Sound.cue("lift"); render(); }
+        else { mergePair(st.linkFirst, id); }
+      } else {
+        if (st.heard.has(id)) { st.heard.delete(id); Sound.cue("lift"); }
+        else if (st.heard.size + st.other < 3) { st.heard.add(id); Sound.cue("select"); }
+        render();
+      }
+    } else if (b.dataset.vfSplit !== undefined) {
+      const id = Number(b.dataset.vfSplit);
+      st.groups = st.groups.filter((g) => g[0] !== id);
+      st.heard.delete(id);
+      st.revealed = false;
+      Sound.cue("lift");
+      render();
+    } else if (b.dataset.vfOffer) {
+      const [a, bId] = b.dataset.vfOffer.split(",").map(Number);
+      mergePair(a, bId);
+    } else if (b.dataset.vfOther) {
+      const d = Number(b.dataset.vfOther);
+      st.other = Math.max(0, Math.min(3 - st.heard.size, st.other + d));
+      st.revealed = false;
+      Sound.cue(d > 0 ? "select" : "lift");
+      render();
+    } else if ("vfReveal" in b.dataset) {
+      st.revealed = true;
+      Juice.hitstop(65, document.getElementById("vf-card"), false);
+      Sound.cue("reveal");
+      render();
+    }
+  });
+
+  return { init, render };
+})();
+
+    
+/* ============================================================================
+   DIRECTION 4: MOUTH STAGE — 8-SEAT BLURT CHORUS & ADAPTIVE SOUND ENGINE
+   ============================================================================ */
+const MouthStage = (() => {
+  const CALLS = ["Ha!", "Ooh!", "Cheese!", "Bleh!", "Chomp!", "Mwah!", "Aah!", "Heh!"];
+  const REGISTER = [
+    "Brassy open double-laugh (ah-ah)",
+    "Rising rounded whistle (oo)",
+    "Bright three-syllable snap (ee-oo-oo)",
+    "Falling tongue flutter (eh + 26Hz lip LFO)",
+    "Low-to-high chomp percussion (oo-ah-ee)",
+    "Dual-pitch kiss rise (oo-oo)",
+    "Held comic shout arc (ah)",
+    "Dry two-beat smirk (eh-eh)",
+  ];
+  const CUES = [
+    ["press", "Wood Press"],
+    ["select", "Choice Pluck"],
+    ["lock", "Seal Lock"],
+    ["ready", "Handoff Call"],
+    ["start", "Clock Start"],
+    ["tick", "Countdown Climb"],
+    ["stop", "Buzzer Cut"],
+    ["steal", "Lone Steal"],
+    ["cancel", "Collision Clack"],
+    ["bonus", "5s Rush Chord"],
+  ];
+
+  const st = {
+    lastSeat: 0,
+    lockedSeats: new Set(),
+    choreoTimers: [],
+    tickStep: 3,
+  };
+  let canvas = null;
+
+  function fireMouth(i, btnEl) {
+    st.lastSeat = i;
+    Sound.blurt(i);
+    if (btnEl) Juice.chomp(btnEl.querySelector(".mouth-svg") || btnEl);
+    if (canvas) {
+      const w = canvas.w || 520, h = canvas.h || 170;
+      const rx = 50 + ((w - 100) * (i % 4)) / 3;
+      const ry = i < 4 ? h * 0.32 : h * 0.72;
+      canvas.ring(rx, ry, SEAT_COLORS[i], 76);
+      canvas.burst(rx, ry, SEAT_COLORS[i], 14, 92);
+    }
+    const readEl = document.getElementById("ms-last-voice");
+    if (readEl) readEl.textContent = "Seat " + (i + 1) + " · " + CALLS[i] + " — " + REGISTER[i];
+  }
+
+  function simulateLockIn() {
+    st.choreoTimers.forEach(clearTimeout);
+    st.choreoTimers = [];
+    st.lockedSeats.clear();
+    render();
+    const order = [1, 2, 3, 4, 5, 6, 7];
+    order.forEach((seat, step) => {
+      const tm = setTimeout(() => {
+        st.lockedSeats.add(seat);
+        Sound.cue("lock");
+        if (canvas) {
+          const w = canvas.w || 520, h = canvas.h || 170;
+          const angle = (Math.PI * 2 * seat) / 8 - Math.PI / 2;
+          const sx = w * 0.5 + Math.cos(angle) * (w * 0.36);
+          const sy = h * 0.5 + Math.sin(angle) * (h * 0.38);
+          canvas.stream(sx, sy, w * 0.5, h * 0.5, SEAT_COLORS[seat], 12, { duration: 420, arc: 14 });
+        }
+        render();
+        if (step === order.length - 1) {
+          const tm2 = setTimeout(() => {
+            Sound.cue("ready");
+            Sound.blurt(0);
+            Juice.hitstop(70, document.getElementById("ms-card"), false);
+            if (canvas) {
+              const w = canvas.w || 520, h = canvas.h || 170;
+              canvas.burst(w * 0.5, h * 0.5, "#ffcc35", 28, 145);
+              canvas.ring(w * 0.5, h * 0.5, "#fa4138", 110);
+            }
+            showToast("All 7 listeners sealed — cross-table SPEAKER READY handoff fired!");
+          }, 360);
+          st.choreoTimers.push(tm2);
+        }
+      }, step * 310);
+      st.choreoTimers.push(tm);
+    });
+  }
+
+  function init() { render(); }
+
+  function render() {
+    const root = document.getElementById("ms-mount");
+    if (!root) return;
+
+    const mouthPads = CALLS.map((label, i) => {
+      const isLocked = st.lockedSeats.has(i);
+      return '<button type="button" class="mouth-pad ' + (isLocked ? "gold" : "") + '" data-ms-mouth="' + i + '" aria-label="Seat ' + (i + 1) + ' ' + label + '">' +
+        mouthSvg(i, "mouth-svg lg") +
+        '<span class="mouth-call">' + label + '</span>' +
+        '<span class="mouth-seat-tag">Seat ' + (i + 1) + (i === 0 ? " · Spk" : isLocked ? " · Sealed" : "") + '</span>' +
+      '</button>';
+    }).join("");
+
+    const cueBtns = CUES.map(([id, label]) =>
+      '<button type="button" class="sm" data-ms-cue="' + id + '">' + ico("wave") + label + '</button>'
+    ).join("");
+
+    root.innerHTML =
+      '<div class="two-col">' +
+        '<div class="card" id="ms-card">' +
+          '<div class="between">' +
+            '<div><div class="eyebrow">Authentic Blurt Cast (public/editions/mouths.js)</div><strong>Tap any mouth to hear its procedural formant voice</strong></div>' +
+            '<button type="button" class="primary sm" data-ms-choreo>' + ico("lock") + 'Simulate 8-Seat Lock-In</button>' +
+          '</div>' +
+          '<div class="canvas-stage mt-2" style="min-height:145px;">' +
+            '<canvas id="ms-canvas"></canvas>' +
+            '<div class="canvas-overlay between" style="padding:10px 12px;">' +
+              '<span class="eyebrow" id="ms-last-voice">Seat ' + (st.lastSeat + 1) + ' · ' + CALLS[st.lastSeat] + ' — ' + REGISTER[st.lastSeat] + '</span>' +
+              '<span class="tag gold">' + st.lockedSeats.size + '/7 Sealed</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mouth-ring-grid mt-2">' + mouthPads + '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-title"><span>Acoustic Engine Lab</span>' +
+            '<div class="seg-group" role="group" aria-label="Sound Engine">' +
+              '<button type="button" data-ms-engine="current" aria-pressed="' + (Sound.engineMode === "current") + '">Current sound.js</button>' +
+              '<button type="button" data-ms-engine="depth" aria-pressed="' + (Sound.engineMode === "depth") + '">#depth Tension</button>' +
+            '</div>' +
+          '</div>' +
+          '<p class="muted">Zero audio files — every sound is synthesized live with WebAudio oscillators and PeriodicWave vowel harmonics. Compare Tripwire’s flat cues against the pitch-escalating <code>#depth</code> tension engine (plus our fix for the dropped first-tap <code>AudioContext.resume()</code> bug).</p>' +
+          '<div class="cue-grid mt-2">' + cueBtns + '</div>' +
+          '<div class="mt-3 finding-fix"><strong>Silent-table safe:</strong> Every cue pairs with a canvas particle ripple or mouth chomp so muted players around a loud bar table get 100% of the physical feedback.</div>' +
+        '</div>' +
+      '</div>';
+
+    const c = document.getElementById("ms-canvas");
+    if (c) {
+      const oldG = canvas ? canvas.grains : [];
+      const oldR = canvas ? canvas.rings : [];
+      canvas = new GrainCanvas(c);
+      canvas.grains = oldG;
+      canvas.rings = oldR;
+      canvas.draw();
+      if (canvas.grains.length || canvas.rings.length) canvas.ensureLoop();
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ms-mouth],[data-ms-cue],[data-ms-engine],[data-ms-choreo]");
+    if (!b) return;
+    if (b.dataset.msMouth !== undefined) {
+      fireMouth(Number(b.dataset.msMouth), b);
+    } else if (b.dataset.msCue) {
+      const cueId = b.dataset.msCue;
+      if (cueId === "tick") {
+        Sound.cue("tick", { beat: st.tickStep });
+        st.tickStep = st.tickStep <= 1 ? 3 : st.tickStep - 1;
+      } else {
+        Sound.cue(cueId);
+      }
+      if (canvas) {
+        const w = canvas.w || 520, h = canvas.h || 145;
+        const col = cueId === "steal" ? "#fa4138" : cueId === "bonus" ? "#a7dd37" : cueId === "cancel" ? "#ffcc35" : "#15a8a3";
+        canvas.ring(w * 0.5, h * 0.5, col, 86);
+        canvas.burst(w * 0.5, h * 0.5, col, 14, 96);
+      }
+    } else if (b.dataset.msEngine) {
+      Sound.setEngineMode(b.dataset.msEngine);
+      Sound.cue("wake");
+      render();
+    } else if ("msChoreo" in b.dataset) {
+      simulateLockIn();
+    }
+  });
+
+  return { init, render };
+})();
+
+/* ============================================================================
+   DIRECTION 5: BLURT REEL — 4-PANEL COMIC TURN AUTOPSY & REMATCH FUEL
+   ============================================================================ */
+const BlurtReel = (() => {
+  const st = {
+    activePanel: 4, // 1..4
+    rush5s: true,
+    mergeCheese: true,
+    swapPipPick: false, // false => Pip picked "pizza" (collides with Wren), true => Pip picked "tea" (lone steal!)
+    playing: false,
+    timers: [],
+  };
+
+  function computeTurn() {
+    const prompt = "Things that burn the roof of your mouth";
+    const base = ["pizza", "soup", "cheese", "potato", "lasagna", "tea", "pie", "coffee"];
+    const picks = {
+      1: 0, // Wren -> pizza
+      2: st.swapPipPick ? 5 : 0, // Pip -> pizza (collides) OR tea (lone steal!)
+      3: 2, // Kit -> cheese
+      4: "melted cheese", // Milo -> write-in synonym for cheese!
+      5: 7, // Sora -> coffee (not said)
+    };
+    const raw = Rules.ballot(base, picks, false);
+    const groups = st.mergeCheese ? [[2, 8]] : [];
+    const combined = Rules.combine(raw, groups);
+    const heard = [0, 2, 5]; // You blurted: pizza (1.2s), cheese (2.9s), tea (4.4s)
+    const lineup = [0, 1, 2, 3, 4, 5];
+    const res = Rules.settle(lineup, 0, combined.picks, heard, 3, st.rush5s ? 5 : 8);
+    const rows = Rules.awards({ result: res, lineup, picks: combined.picks, speaker: 0 });
+
+    const prevScores = { 0: 4, 1: 5, 2: 5, 3: 4, 4: 3, 5: 4 };
+    const standings = lineup.map((id) => ({
+      id,
+      name: SEAT_NAMES[id],
+      prev: prevScores[id],
+      delta: res.delta[id] || 0,
+      total: prevScores[id] + (res.delta[id] || 0),
+    })).sort((a, b) => b.total - a.total);
+
+    // Zero-account rematch badges derived purely from real turn telemetry
+    const badges = [];
+    if (res.bonus) badges.push({ seat: 0, title: "Speed Demon", desc: "Cleared 3/3 inside 5 seconds (+1 unstealable)" });
+    rows.filter((r) => r.kind === "steal").forEach((r) => {
+      badges.push({ seat: r.ids[0], title: "Mind Reader", desc: "Lone wolf steal on '" + combined.words[r.word] + "'" });
+    });
+    rows.filter((r) => r.kind === "split").forEach((r) => {
+      badges.push({ seat: r.ids[0], title: "Jinx Magnet", desc: r.ids.map((id) => SEAT_NAMES[id]).join(" & ") + " cancelled on '" + combined.words[r.word] + "'" });
+    });
+    if (!badges.length) badges.push({ seat: 0, title: "Untouchable", desc: "Zero steals allowed on this turn" });
+
+    return { prompt, combined, heard, res, rows, standings, badges };
+  }
+
+  function autoPlay() {
+    st.timers.forEach(clearTimeout);
+    st.timers = [];
+    st.playing = true;
+    [1, 2, 3, 4].forEach((step, idx) => {
+      const tm = setTimeout(() => {
+        st.activePanel = step;
+        if (step === 1) Sound.cue("lock");
+        if (step === 2) Sound.cue("start");
+        if (step === 3) {
+          Sound.cue(st.swapPipPick ? "steal" : "cancel");
+          Juice.hitstop(65, document.getElementById("br-strip"), true);
+        }
+        if (step === 4) {
+          Sound.cue("finish");
+          st.playing = false;
+        }
+        render();
+      }, idx * 650);
+      st.timers.push(tm);
+    });
+  }
+
+  function init() { render(); }
+
+  function render() {
+    const root = document.getElementById("br-mount");
+    if (!root) return;
+    const t = computeTurn();
+    const totalSec = st.rush5s ? 5 : 8;
+    const beats = [
+      { word: "pizza", sec: 1.2 },
+      { word: "cheese", sec: 2.9 },
+      { word: "tea", sec: 4.4 },
+    ];
+
+    root.innerHTML =
+      '<div class="card">' +
+        '<div class="between">' +
+          '<div class="row-flex">' +
+            '<button type="button" class="primary sm" data-br-play>' + ico("play") + 'Auto-Play 4-Panel Reel</button>' +
+            '<div class="seg-group" role="group" aria-label="Scrub Panel">' +
+              [1, 2, 3, 4].map((p) => '<button type="button" data-br-step="' + p + '" aria-pressed="' + (st.activePanel === p) + '">Panel ' + p + '</button>').join("") +
+            '</div>' +
+          '</div>' +
+          '<div class="row-flex">' +
+            '<button type="button" class="sm ' + (st.rush5s ? "gold" : "") + '" data-br-toggle="rush5s" aria-pressed="' + st.rush5s + '">What if: 5s Rush (' + (st.rush5s ? "ON" : "OFF") + ')</button>' +
+            '<button type="button" class="sm ' + (st.mergeCheese ? "teal" : "") + '" data-br-toggle="mergeCheese" aria-pressed="' + st.mergeCheese + '">What if: Merge cheese/melted (' + (st.mergeCheese ? "ON" : "OFF") + ')</button>' +
+            '<button type="button" class="sm ' + (st.swapPipPick ? "primary" : "") + '" data-br-toggle="swapPipPick" aria-pressed="' + st.swapPipPick + '">What if: Pip picks ' + (st.swapPipPick ? "tea (STEAL!)" : "pizza (JINX)") + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="comic-strip mt-2" id="br-strip">' +
+        '<div class="comic-panel ' + (st.activePanel === 1 ? "active-panel" : "") + '">' +
+          '<span class="panel-caption">Panel 1 · The Whisper</span>' +
+          '<div class="eyebrow">Topic #105 · 5 Listeners Locked In</div>' +
+          '<p style="font-weight:800; margin:4px 0 8px;">' + esc(t.prompt) + '</p>' +
+          '<div class="seat-strip">' +
+            [1, 2, 3, 4, 5].map((sid) => {
+              const w = t.combined.words[t.combined.picks[sid]];
+              return '<span class="seat-chip locked">' + mouthSvg(sid, "mouth-svg sm") + '<span>' + SEAT_NAMES[sid] + ': ' + esc(w) + '</span></span>';
+            }).join("") +
+          '</div>' +
+        '</div>' +
+        '<div class="comic-panel ' + (st.activePanel === 2 ? "active-panel" : "") + '">' +
+          '<span class="panel-caption">Panel 2 · The Blurt</span>' +
+          '<div class="eyebrow">You wagered ' + totalSec + ' seconds' + (st.rush5s ? ' (+1 unstealable bonus for 3/3)' : '') + '</div>' +
+          '<div class="timeline-bar"><div class="timeline-fill" style="width:' + Math.min(100, (4.4 / totalSec) * 100) + '%;"></div>' +
+            beats.map((b) => '<span class="beat-pin" style="left:' + Math.min(88, Math.max(14, (b.sec / totalSec) * 100)) + '%;">' + b.sec.toFixed(1) + 's · ' + b.word + '</span>').join("") +
+          '</div>' +
+          '<p class="muted">Finished with <strong>' + (totalSec - 4.4).toFixed(1) + 's</strong> left on the wire.</p>' +
+        '</div>' +
+        '<div class="comic-panel ' + (st.activePanel === 3 ? "active-panel" : "") + '">' +
+          '<span class="panel-caption">Panel 3 · The Tripwire</span>' +
+          '<div class="award-list">' +
+            t.rows.filter((r) => r.kind !== "miss").map((r) => {
+              const label = r.kind === "bonus" ? "5s Rush Bonus" : t.combined.words[r.word];
+              const who = r.ids?.length ? r.ids.map((id) => SEAT_NAMES[id]).join(" & ") : "Clean";
+              const tag = r.kind === "steal" ? SEAT_NAMES[r.ids[0]] + " +1 STEAL" : r.kind === "split" ? "CANCEL -> You +1" : r.kind === "bonus" ? "You +1 BONUS" : "Safe -> You +1";
+              return '<div class="award-row ' + r.kind + '" style="padding:7px 10px;"><div><strong>' + esc(label) + '</strong> <span class="muted">(' + esc(who) + ')</span></div><span class="tag ' + (r.kind === "steal" ? "hot" : r.kind === "bonus" ? "ok" : "gold") + '">' + esc(tag) + '</span></div>';
+            }).join("") +
+          '</div>' +
+        '</div>' +
+        '<div class="comic-panel ' + (st.activePanel === 4 ? "active-panel" : "") + '">' +
+          '<span class="panel-caption">Panel 4 · The Damage & Rematch Badges</span>' +
+          '<div class="award-list">' +
+            t.standings.slice(0, 4).map((p, idx) =>
+              '<div class="between" style="padding:5px 8px; border:1.5px solid var(--line); border-radius:8px; background:var(--surface);">' +
+                '<div class="row-flex">' + (idx === 0 ? ico("crown") : '') + mouthSvg(p.id, "mouth-svg sm") + '<strong>' + esc(p.name) + '</strong></div>' +
+                '<div class="row-flex">' + (p.delta ? '<span class="tag ok">+' + p.delta + '</span>' : '') + '<strong>' + p.total + ' pts</strong></div>' +
+              '</div>'
+            ).join("") +
+          '</div>' +
+          '<div class="row-flex mt-2">' +
+            t.badges.map((b) => '<span class="tag gold">' + ico("spark") + esc(b.title) + ' · ' + esc(SEAT_NAMES[b.seat]) + '</span>').join("") +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-br-play],[data-br-step],[data-br-toggle]");
+    if (!b) return;
+    if ("brPlay" in b.dataset) {
+      autoPlay();
+    } else if (b.dataset.brStep) {
+      st.activePanel = Number(b.dataset.brStep);
+      Sound.cue("select");
+      render();
+    } else if (b.dataset.brToggle) {
+      const k = b.dataset.brToggle;
+      st[k] = !st[k];
+      Sound.cue("merge");
+      Juice.hitstop(50, document.getElementById("br-strip"), false);
+      render();
+    }
+  });
+
+  return { init, render };
+})();
+
+/* ============================================================================
+   TAB 6: EMPIRICAL CODEBASE AUDIT FINDINGS + LIVE CALCULATORS
+   ============================================================================ */
+const AuditTab = (() => {
+  const FINDINGS = [
+    {
+      sev: "high",
+      id: "A1",
+      title: "Mid-turn Settings -> Account tears down live table polling & risks stranding storage-less seats",
+      refs: ["public/app.js:130-136", "public/app.js:206-224", "public/app.js:272-285"],
+      body: "updateAccountNav() deliberately hides #account in the header during an active turn (!['lobby','final'].includes(state.phase)), yet the Settings modal (app.js:279) unconditionally renders btn('openAccount', ...). Tapping it immediately calls openAccount(), which cancels timers/RAF, sets state = undefined, and replaces the URL to ?account without confirmation. In private browsing where localStorage is unavailable (app.js:582), recentSeat() returns nothing and the player loses their seat key permanently.",
+      fix: "Hide or disable the Account button inside #settings during active turns (mirroring updateAccountNav()), or require an explicit confirmation warning when localStorage is unavailable.",
+    },
+    {
+      sev: "high",
+      id: "A2",
+      title: "Shared Wi-Fi NAT rate-limit cliff hits HTTP 429 with 2+ tables at a party",
+      refs: ["wrangler.jsonc:34-43", "router.js:245-249", "public/app.js:480-494"],
+      body: "Clients HTTP-poll /api/table every 440ms in ready, 600ms in talk, and 820ms in predict. A single 8-phone table on home Wi-Fi (one CF-Connecting-IP) consumes ~1,091 req/min (76% of the 1,440/60s TRAFFIC cap). Two 8-player tables at the same house party generate ~2,182 req/min and immediately trigger HTTP 429 ('Too many requests. Please wait.') every half-second.",
+      fix: "Migrate room state push to Cloudflare Durable Object WebSockets (Hibernation API) or raise per-IP TRAFFIC with per-room keying; drops handoff latency from 440-820ms to <30ms and cuts polling by ~98%.",
+    },
+    {
+      sev: "high",
+      id: "A3",
+      title: "AI clef-2 synonym suggestions silently dropped on 5s Rush turns & ignored by judge poll guard",
+      refs: ["worker.js:37-49", "matches.js:93-109", "public/app.js:639-646"],
+      body: "suggest() only dispatches on cmd.type === 'speak' and aborts if Date.now() >= turn.ends or now.phase !== 'talk'. On 5-second Rush turns (game.js:249) or cold Workers AI inference (>5s), suggestions are silently thrown away. Even if matches.js persisted late suggestions during judge, app.js:640 short-circuits all polls in judge ('if ([..., 'judge', ...].includes(room.phase)) return;'), so late suggestions never render.",
+      fix: "Allow matches.js to persist suggestions into phase === 'judge' for the same cycle/turn, and update app.js:640 to re-render when incoming state.suggestions.length increases without disturbing draft.heard.",
+    },
+    {
+      sev: "med",
+      id: "A4",
+      title: "Irregular plurals & spaced compounds miss auto-collision on 24 real deck pairs",
+      refs: ["public/rules.js:19-23", "matches.js:15-31", "aliases.js"],
+      body: "Empirically scanning all 1,024 topics in deck.js revealed 24 real deck word-pairs that fail BOTH rules.js ballot() auto-collision AND aliases.js instant matching — including people/person (32 cards), ice cream/icecream (22), leaves/leaf (18), scarves/scarf (8), popcorn/pop corn (8), mice/mouse (7), toothbrush/tooth brush (7), headphones/head phones (7), feet/foot (6), sunscreen/sun screen (5), teeth/tooth (4), cacti/cactus (4), and shelves/shelf (4).",
+      fix: "Add a tiny 26-entry irregular/-ves plural table plus space-collapsed compound key matching to public/rules.js so write-ins like 'scarves' or 'icecream' collide cleanly before judging.",
+    },
+    {
+      sev: "med",
+      id: "A5",
+      title: "Listeners lose access to 'Check my pick' during the talk countdown phase",
+      refs: ["public/views.js:256-259", "public/views.js:338-341"],
+      body: "Listeners get <details class='secret'>Check my pick</details> during predict and ready, but views.js:338-341 omits it during talk. While the speaker blurts 3 answers in 5-8 seconds, listeners who forgot their exact pick or write-in cannot check it until reveal.",
+      fix: "Include the collapsed pick-peek disclosure below the dial for non-speaking listeners during phase === 'talk'.",
+    },
+    {
+      sev: "med",
+      id: "A6",
+      title: "First-tap audio cue & mouth voice dropped while AudioContext.resume() is pending",
+      refs: ["public/sound.js:17", "public/sound.js:108", "public/sound.js:149", "public/app.js:300-305"],
+      body: "On the first gesture in Chrome/Safari, unlock() calls async context.resume(), and cue('press') / blurt(i) immediately checks context.state !== 'running' synchronously on the same tick — silently dropping the first tap's sound on the cover mouth or /?cast.",
+      fix: "When context.state === 'suspended', chain the pending cue/blurt inside context.resume().then(...) (demonstrated live in Mouth Stage above).",
+    },
+    {
+      sev: "med",
+      id: "A7",
+      title: "Unchecked .find() dereference in lobby remove & shareScore click handlers",
+      refs: ["public/app.js:1030-1034", "public/app.js:798"],
+      body: "state.people.find((p) => p.id === i).name throws an uncaught TypeError if a lobby player leaves between DOM paint and the host tapping Remove. Same unchecked dereference pattern at app.js:798.",
+      fix: "Guard with optional chaining (const target = state.people.find(...); if (!target) return;).",
+    },
+    {
+      sev: "med",
+      id: "A8",
+      title: "7-write-in AI batch cap starves early write-ins of quick-pick comparisons",
+      refs: ["matches.js:34-36"],
+      body: "With 7 distinct write-ins (77 candidate pairs), sorting (a >= 8 ? -1 : a) spends 21 of the 32 clef-2 slots on write-in-vs-write-in pairs, leaving only 11 slots across 56 write-in-vs-quick-pick pairs (write-in #8 gets only 2 quick-pick checks).",
+      fix: "Round-robin interleave write-in-vs-quick-pick and write-in-vs-write-in pairs so every write-in gets balanced coverage within the 32-comparison cap.",
+    },
+    {
+      sev: "low",
+      id: "A9",
+      title: "Practice Turn 2 ignores aliases.js on newcomer write-ins",
+      refs: ["public/practice.js:68-74"],
+      body: "On Turn 2 ('Things that fly', Wren says 'bird, plane, butterfly'), if a newcomer writes 'airplane', sameAnswer() misses 'plane' and scores 'Not said' — teaching a false negative during onboarding.",
+      fix: "Include a tiny alias map or reuse aliases.js in practice Turn 2 so 'airplane'/'aeroplane' matches 'plane'.",
+    },
+    {
+      sev: "low",
+      id: "A10",
+      title: "Sub-40px touch target widths on footer 'Terms' (34x44px) and /privacy inline links",
+      refs: ["public/index.html", "public/legal.css"],
+      body: "Headless Chrome audit across 320px, 390px, and 1440px in Light and Dark confirmed 0px horizontal overflow on all routes (/, /?cast, /?practice, /playground, /privacy) and 0 console errors. Only footer 'Terms' (34px wide) and /privacy nav 'Play' (24px wide) dipped below 44px width.",
+      fix: "Add min-width: 44px; padding-inline: 8px; to footer links and legal header links.",
+    },
+    {
+      sev: "low",
+      id: "A11",
+      title: "Empirical Balance Proof: 51/51 tests pass & cancellation rule keeps Speaker EV ~2.0/3 across 4-8P",
+      refs: ["public/rules.js:63-75", "test/*.test.js"],
+      body: "After npm ci, all 51/51 existing tests pass in 2.66s. Monte Carlo simulation (75,000 turns across 4-8 players) proves Tripwire's cancellation rule keeps speaker EV nearly constant (1.96-2.04/3) while quadrupling collision drama (8.7% -> 33.5%). Investing in tactile Flow particles, Balatro hitstop, and 4-panel turn replays unlocks this hidden dramatic curve.",
+      fix: "Ship Direction 1 (Live Wire + Flow Reveal) + Direction 3 (1-Thumb Magnetic Merge) + Direction 4 (Fixed First-Tap Tension Audio) as Tripwire v1.3.",
+    },
+  ];
+
+  const st = {
+    filter: "all",
+    wordA: "scarves",
+    wordB: "scarf",
+    tables: 2,
+    players: 8,
+    phaseMs: 440,
+  };
+
+  function init() { render(); }
+
+  function render() {
+    const root = document.getElementById("au-mount");
+    if (!root) return;
+
+    const list = st.filter === "all" ? FINDINGS : FINDINGS.filter((f) => f.sev === st.filter);
+    const curMatch = Rules.sameCurrent(st.wordA, st.wordB);
+    const fixMatch = Rules.sameEnhanced(st.wordA, st.wordB);
+
+    const reqPerMin = Math.round((st.tables * st.players * 60000) / st.phaseMs);
+    const pct = Math.min(100, Math.round((reqPerMin / 1440) * 100));
+    const overLimit = reqPerMin > 1440;
+
+    root.innerHTML =
+      '<div class="kpi-strip">' +
+        '<div class="stat-box"><div class="stat-label">Unit & Integration</div><div class="stat-val" style="color:var(--lime);">51 / 51 PASS</div></div>' +
+        '<div class="stat-box"><div class="stat-label">Chrome Overflow</div><div class="stat-val" style="color:var(--teal);">0px (320-1440)</div></div>' +
+        '<div class="stat-box"><div class="stat-label">Deck Pairs Missed</div><div class="stat-val" style="color:var(--vermilion);">24 / 1,024</div></div>' +
+        '<div class="stat-box"><div class="stat-label">Audit Findings</div><div class="stat-val">11 Verified</div></div>' +
+      '</div>' +
+
+      '<div class="audit-tools-grid">' +
+        '<div class="card">' +
+          '<div class="card-title"><span>Live Plural & Compound Tester</span><span class="tag">Audit #A4</span></div>' +
+          '<div class="row-flex">' +
+            '<input class="text-input" id="au-wa" value="' + esc(st.wordA) + '" placeholder="Card word">' +
+            '<input class="text-input" id="au-wb" value="' + esc(st.wordB) + '" placeholder="Write-in">' +
+          '</div>' +
+          '<div class="row-flex mt-1">' +
+            [["scarves","scarf"],["leaves","leaf"],["ice cream","icecream"],["cacti","cactus"],["people","person"],["sunscreen","sun screen"]].map(([a, b]) =>
+              '<button type="button" class="ghost sm" data-au-pair="' + a + '|' + b + '">' + a + ' / ' + b + '</button>'
+            ).join("") +
+          '</div>' +
+          '<div class="between mt-2">' +
+            '<span class="tag ' + (curMatch ? "ok" : "bad") + '">Current rules.js: ' + (curMatch ? "COLLIDES" : "MISSED (Split)") + '</span>' +
+            '<span class="tag ' + (fixMatch ? "ok" : "bad") + '">Fixed Normalizer: ' + (fixMatch ? "COLLIDES" : "SEPARATE") + '</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="card">' +
+          '<div class="card-title"><span>Shared Wi-Fi NAT Rate-Limit Calc</span><span class="tag ' + (overLimit ? "bad" : "ok") + '">Audit #A2</span></div>' +
+          '<div class="row-flex">' +
+            '<label class="muted">Tables: <strong>' + st.tables + '</strong> <input type="range" id="au-tables" min="1" max="4" value="' + st.tables + '"></label>' +
+            '<label class="muted">Players/table: <strong>' + st.players + '</strong> <input type="range" id="au-players" min="4" max="8" value="' + st.players + '"></label>' +
+            '<div class="seg-group">' +
+              [[440,"ready 440ms"],[600,"talk 600ms"],[820,"predict 820ms"]].map(([ms, lbl]) =>
+                '<button type="button" data-au-ms="' + ms + '" aria-pressed="' + (st.phaseMs === ms) + '">' + lbl + '</button>'
+              ).join("") +
+            '</div>' +
+          '</div>' +
+          '<div class="meter-track"><div class="meter-fill" style="width:' + pct + '%; background:' + (overLimit ? "var(--vermilion)" : pct > 70 ? "var(--gold)" : "var(--lime)") + ';"></div></div>' +
+          '<div class="between"><strong style="font-family:var(--mono);">' + reqPerMin.toLocaleString() + ' req/min vs 1,440 TRAFFIC cap</strong><span class="tag ' + (overLimit ? "bad" : "ok") + '">' + (overLimit ? "HTTP 429 CLIFF!" : pct + "% of IP quota") + '</span></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="between mt-2">' +
+        '<div class="seg-group" role="group" aria-label="Filter findings">' +
+          [["all","All (11)"],["high","High (3)"],["med","Medium (5)"],["low","Low & Insight (3)"]].map(([k, lbl]) =>
+            '<button type="button" data-au-filter="' + k + '" aria-pressed="' + (st.filter === k) + '">' + lbl + '</button>'
+          ).join("") +
+        '</div>' +
+      '</div>' +
+
+      '<div class="finding-list mt-2">' +
+        list.map((f) =>
+          '<article class="finding-card sev-' + f.sev + '">' +
+            '<div class="finding-top">' +
+              '<div class="row-flex"><span class="tag ' + (f.sev === "high" ? "bad" : f.sev === "med" ? "warn" : "ok") + '">' + f.id + ' · ' + f.sev.toUpperCase() + '</span><span class="finding-title">' + esc(f.title) + '</span></div>' +
+              '<div class="row-flex">' + f.refs.map((r) => '<code class="code-ref">' + esc(r) + '</code>').join("") + '</div>' +
+            '</div>' +
+            '<p class="finding-body">' + esc(f.body) + '</p>' +
+            '<div class="finding-fix"><strong>Recommended fix:</strong> ' + esc(f.fix) + '</div>' +
+          '</article>'
+        ).join("") +
+      '</div>';
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-au-filter],[data-au-pair],[data-au-ms]");
+    if (!b) return;
+    if (b.dataset.auFilter) { st.filter = b.dataset.auFilter; Sound.cue("select"); render(); }
+    else if (b.dataset.auPair) {
+      const [a, bW] = b.dataset.auPair.split("|");
+      st.wordA = a; st.wordB = bW; Sound.cue("select"); render();
+    } else if (b.dataset.auMs) {
+      st.phaseMs = Number(b.dataset.auMs); Sound.cue("press"); render();
+    }
+  });
+
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "au-wa") { st.wordA = e.target.value; render(); document.getElementById("au-wa")?.focus(); }
+    else if (e.target.id === "au-wb") { st.wordB = e.target.value; render(); document.getElementById("au-wb")?.focus(); }
+    else if (e.target.id === "au-tables") { st.tables = Number(e.target.value); render(); }
+    else if (e.target.id === "au-players") { st.players = Number(e.target.value); render(); }
+  });
+
+  return { init, render };
+})();
+
+/* ============================================================================
+   STUDIO SHELL CONTROLLER: TABS, VIEWPORT (390px / 1440px), LIGHT/DARK, SOUND
+   ============================================================================ */
+(() => {
+  const tabs = [...document.querySelectorAll(".dir-tab")];
+  const panels = [...document.querySelectorAll(".panel")];
+
+  function selectTab(id) {
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.panel === id)));
+    panels.forEach((p) => p.classList.toggle("active", p.id === "panel-" + id));
+    const activeTab = tabs.find((t) => t.dataset.panel === id);
+    if (activeTab) activeTab.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+    Sound.cue("press");
+    // Re-trigger canvas sizing after panel becomes visible
+    if (id === "liveturn") LiveTurn.render();
+    if (id === "collision") CollisionLab.render();
+    if (id === "verdict") VerdictForge.render();
+    if (id === "mouths") MouthStage.render();
+    if (id === "reel") BlurtReel.render();
+    if (id === "audit") AuditTab.render();
+  }
+
+  tabs.forEach((t) => t.addEventListener("click", () => selectTab(t.dataset.panel)));
+
+  // Viewport Switcher (Desktop 1440px vs Phone 390px)
+  const vpBtns = [...document.querySelectorAll("[data-vp]")];
+  vpBtns.forEach((b) => {
+    b.addEventListener("click", () => {
+      const mode = b.dataset.vp;
+      document.body.classList.toggle("vp-phone", mode === "phone");
+      vpBtns.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.vp === mode)));
+      Sound.cue("select");
+      showToast(mode === "phone" ? "Phone 390px ergonomic frame active" : "Desktop 1440px full studio active");
+      // Redraw active canvas
+      setTimeout(() => {
+        LiveTurn.render(); CollisionLab.render(); VerdictForge.render(); MouthStage.render();
+      }, 250);
+    });
+  });
+
+  // Theme Switcher (Light vs Dark)
+  const thBtns = [...document.querySelectorAll("[data-theme-set]")];
+  function applyTheme(mode) {
+    document.documentElement.dataset.theme = mode;
+    thBtns.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.themeSet === mode)));
+  }
+  thBtns.forEach((b) => {
+    b.addEventListener("click", () => {
+      applyTheme(b.dataset.themeSet);
+      Sound.cue("select");
+    });
+  });
+
+  // Silent-Safe Sound Toggle
+  const sndBtn = document.getElementById("btn-sound");
+  function syncSoundBtn() {
+    if (!sndBtn) return;
+    sndBtn.setAttribute("aria-pressed", String(Sound.enabled));
+    sndBtn.innerHTML = ico(Sound.enabled ? "sound" : "mute") + '<span>' + (Sound.enabled ? "Sound On" : "Muted") + '</span>';
+  }
+  sndBtn?.addEventListener("click", () => {
+    Sound.setEnabled(!Sound.enabled);
+    syncSoundBtn();
+    showToast(Sound.enabled ? "Procedural WebAudio active" : "Audio muted (visual haptics remain active)");
+  });
+  syncSoundBtn();
+
+  // Initialize all 6 modules
+  LiveTurn.init();
+  CollisionLab.init();
+  VerdictForge.init();
+  MouthStage.init();
+  BlurtReel.init();
+  AuditTab.init();
+})();
+
+  </script>
+</body>
+</html>
