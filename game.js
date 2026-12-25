@@ -334,6 +334,12 @@ function view(s, me, now) {
       ? { suggestions: s.suggestions }
       : {}),
     pick: menu?.picks[me],
+    ...(s.phase === "talk" &&
+    s.lineup.includes(me) &&
+    me !== speaker &&
+    mine !== undefined
+      ? { pickWord: typeof mine === "number" ? deck[s.card].words[mine] : mine }
+      : {}),
     ends: s.ends,
     seconds: s.seconds ?? 8,
     allowRush: !!s.allowRush,

@@ -18,6 +18,7 @@ import {
   grouping,
   home,
   icon,
+  judgeOffers,
   rules,
   table,
 } from "./views.js";
@@ -70,6 +71,7 @@ let key, state, practice, timer, messageTimer, frame, lastBeat, draft;
 let skew = 0,
   signature = "",
   pending = false,
+  rateBackoff = 0,
   syncing = Promise.resolve();
 
 function say(text) {
@@ -115,6 +117,14 @@ function toolbar() {
       icon(muted ? "silent" : "sound") + (muted ? "Sound off" : "Sound on");
   }
 }
+function inActiveTurn() {
+  return Boolean(
+    document.body.dataset.view === "table" &&
+      state &&
+      !practice &&
+      !["lobby", "final"].includes(state.phase),
+  );
+}
 function updateAccountNav() {
   const el = $("#account");
   if (!el) return;
@@ -127,12 +137,7 @@ function updateAccountNav() {
     user ? `Account · ${handle || user.email || "Signed in"}` : "Account · Sign in",
   );
   el.title = user ? `Account (${handle || user.email || "Signed in"})` : "Account";
-  const inActiveTurn =
-    document.body.dataset.view === "table" &&
-    state &&
-    !practice &&
-    !["lobby", "final"].includes(state.phase);
-  el.hidden = Boolean(inActiveTurn);
+  el.hidden = inActiveTurn();
 }
 function bindAccountForms() {
   const emailForm = $("#email-signin");
@@ -274,9 +279,10 @@ $("#settings").onclick = () => {
   const accountLabel = user
     ? `Account · ${esc(handle || "Signed in")}`
     : "Account · Sign in";
+  const liveTurn = inActiveTurn();
   dialog(`<h2 id="dialog-title">Settings</h2>
     <p>${code(look).includes(".") ? "Custom mix" : editions[look.art].name}${state && !practice ? "" : ` · <a href="/playground?look=${code(look)}">Design playground</a>`}</p>
-    ${btn("openAccount", icon(user ? "userCheck" : "user") + accountLabel, "outline")}
+    ${liveTurn ? "" : btn("openAccount", icon(user ? "userCheck" : "user") + accountLabel, "outline")}
     <button id="theme" class="outline"></button>
     <button id="audio-pref" class="outline"></button>
     ${btn("shareGame", icon("share") + "Share Tripwire", "outline")}
@@ -481,13 +487,25 @@ function schedule() {
   // A failed first restore has its own retry and no state yet.
   if (!state || practice || pending) return;
   clearTimeout(timer);
-  const delay = offline
+  const judgingExtra =
+    state.phase === "judge" &&
+    state.host === state.me &&
+    (state.words?.length ?? 0) > 8;
+  const base = offline
     ? 3500
-    : ({ talk: 600, ready: 440, predict: 820 }[state.phase] ?? 1200);
+    : ({
+        talk: 900,
+        ready: 650,
+        predict: 950,
+        judge: judgingExtra ? 850 : 1200,
+        final: 1500,
+      }[state.phase] ?? 1200);
+  let delay = document.hidden ? Math.max(base, 3000) : base;
+  if (rateBackoff > 0) delay = Math.max(delay, rateBackoff);
   const left = state.ends - Date.now() - skew;
   timer = setTimeout(
     sync,
-    !offline && state.phase === "talk"
+    !offline && !rateBackoff && state.phase === "talk"
       ? Math.max(80, Math.min(delay, left + 24))
       : delay,
   );
@@ -541,12 +559,29 @@ async function send(type, fields = {}) {
       }),
       signal: AbortSignal.timeout(8500),
     });
-    const { room, error } = await res.json();
+    const { room, error } = await res.json().catch(() => ({}));
     if (offline) {
       offline = false;
       connectivity();
       say("");
     }
+    if (res.status === 429) {
+      const retryAfterSec = Number(res.headers.get("retry-after"));
+      const retryAfterMs =
+        Number.isFinite(retryAfterSec) && retryAfterSec > 0
+          ? retryAfterSec * 1000
+          : 0;
+      const firstBackoff = rateBackoff === 0;
+      const nextBase = Math.min(
+        12000,
+        Math.max(retryAfterMs, rateBackoff ? rateBackoff * 2 : 1500),
+      );
+      rateBackoff = nextBase + Math.floor(Math.random() * 500);
+      if (type !== "sync" || firstBackoff)
+        say(error || "Too many requests. Please wait.");
+      return;
+    }
+    rateBackoff = 0;
     if (error) {
       if (type === "sync" && res.status === 409) {
         key = undefined;
@@ -633,11 +668,26 @@ function accept(room) {
     state?.cycle !== room.cycle;
   const newHost = state && room.host !== state.host;
   const justSealed = state?.pick === undefined && room.pick !== undefined;
+  const newSuggestions =
+    !changed &&
+    room.phase === "judge" &&
+    room.host === room.me &&
+    JSON.stringify(room.suggestions ?? []) !==
+      JSON.stringify(state?.suggestions ?? []);
   const rang = state?.phase === "talk" && lastBeat === 0;
   state = room;
   // A heartbeat must never pull a choice out from under someone's thumb.
   if (!changed && !newHost && !justSealed && room.lineup.includes(room.me)) {
-    if (["talk", "judge", "ready", "reveal"].includes(room.phase)) return;
+    if (room.phase === "judge" && newSuggestions) {
+      const offersEl = $(".offers");
+      if (offersEl) {
+        offersEl.innerHTML = judgeOffers(room, draft);
+        if ($("#tally")) updateTally();
+        return;
+      }
+    } else if (["talk", "judge", "ready", "reveal"].includes(room.phase)) {
+      return;
+    }
     if (room.phase === "predict" && $("[data-act=pick]")) {
       $(".sealed-count").textContent = room.people.filter(
         (p) => p.locked,
@@ -855,6 +905,11 @@ const confirmText = {
     "Reveal the picks with no points this turn.",
     "Reveal for zero",
   ],
+  openAccount: [
+    "Leave this turn for Account?",
+    "You’ll step away from the live turn while it’s running.",
+    "Open Account",
+  ],
 };
 main.addEventListener("input", (e) => {
   if (e.target.id !== "write-in") return;
@@ -911,7 +966,16 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (action === "home") return location.replace(gameURL(look));
-  if (action === "openAccount") return openAccount();
+  if (action === "openAccount") {
+    if (!b.dataset.confirm && inActiveTurn()) {
+      const [question, body, label] = confirmText.openAccount;
+      dialog(
+        `<h2 id="dialog-title">${question}</h2><p>${body}</p>${btn("openAccount", label, "primary", 'data-confirm="true"')}${btn("dismiss", "Keep playing", "bare")}`,
+      );
+      return;
+    }
+    return openAccount();
+  }
   if (action === "resetEmail") {
     account.setFeedback({ notice: "", error: "", mailedTo: "" });
     return;

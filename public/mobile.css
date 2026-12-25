@@ -334,7 +334,7 @@ body:has(dialog[open]) {
     align-items: center;
     justify-items: center;
     grid-template-columns: 1fr min(39vw, 57svh);
-    grid-template-rows: repeat(5, auto);
+    grid-template-rows: repeat(6, auto);
     gap: 6px 16px;
     padding: 4px 0;
   }
@@ -343,7 +343,7 @@ body:has(dialog[open]) {
   }
   .stage.talk #dial {
     grid-column: 2;
-    grid-row: 1/6;
+    grid-row: 1/7;
     width: 92%;
   }
   .comic .stage.talk h1 {

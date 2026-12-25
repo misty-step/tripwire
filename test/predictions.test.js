@@ -195,3 +195,75 @@ test("fresh cards change subject when the pool allows it", () => {
     play(0, "next");
   }
 });
+
+test("all 24 real deck irregular-plural and spaced-compound pairs collide deterministically", () => {
+  const realDeckPairs = [
+    ["knives", "knife"],
+    ["leaves", "leaf"],
+    ["wolves", "wolf"],
+    ["scarves", "scarf"],
+    ["mice", "mouse"],
+    ["teeth", "tooth"],
+    ["feet", "foot"],
+    ["people", "person"],
+    ["geese", "goose"],
+    ["mangoes", "mango"],
+    ["cacti", "cactus"],
+    ["dice", "die"],
+    ["shelves", "shelf"],
+    ["lives", "life"],
+    ["ice cream", "icecream"],
+    ["backpack", "back pack"],
+    ["toothbrush", "tooth brush"],
+    ["sunscreen", "sun screen"],
+    ["sunglasses", "sun glasses"],
+    ["headphones", "head phones"],
+    ["lip balm", "lipbalm"],
+    ["popcorn", "pop corn"],
+    ["cupcakes", "cup cakes"],
+    ["flashlights", "flash light"],
+  ];
+  assert.equal(realDeckPairs.length, 24);
+  for (const [a, b] of realDeckPairs) {
+    assert.ok(sameAnswer(a, b), `expected ${a} === ${b}`);
+    assert.ok(sameAnswer(b, a), `expected ${b} === ${a}`);
+    const forward = ballot([a], { 1: b });
+    assert.equal(forward.words.length, 1, `ballot collision failed for ${a} vs ${b}`);
+    assert.equal(forward.picks[1], 0);
+    const reverse = ballot([b], { 1: a });
+    assert.equal(reverse.words.length, 1, `reverse ballot collision failed for ${b} vs ${a}`);
+    assert.equal(reverse.picks[1], 0);
+  }
+  // Additional multi-word irregulars & variant plurals.
+  for (const [a, b] of [
+    ["tea leaves", "tea leaf"],
+    ["elderly people", "elderly person"],
+    ["bookshelves", "book shelf"],
+    ["doormen", "doorman"],
+    ["snowmen", "snowman"],
+    ["busses", "bus"],
+    ["scarfs", "scarves"],
+    ["persons", "people"],
+    ["volcanoes", "volcano"],
+    ["heroes", "hero"],
+    ["children", "child"],
+    ["women", "woman"],
+    ["loaves", "loaf"],
+    ["t-shirt", "tshirt"],
+    ["hot dog", "hotdog"],
+    ["cell phone", "cellphone"],
+  ]) {
+    assert.ok(sameAnswer(a, b), `expected ${a} === ${b}`);
+    assert.ok(sameAnswer(b, a), `expected ${b} === ${a}`);
+  }
+  // Guard against false-positive stemming.
+  for (const [a, b] of [
+    ["live", "life"],
+    ["ice", "ice cream"],
+    ["glass", "grass"],
+    ["ottoman", "ottomen"],
+    ["glove", "glof"],
+  ]) {
+    assert.ok(!sameAnswer(a, b), `unexpected collision: ${a} vs ${b}`);
+  }
+});

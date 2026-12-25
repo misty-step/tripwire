@@ -242,11 +242,8 @@ export async function routeRequest(request, env) {
     !request.headers.get("content-type")?.startsWith("application/json")
   )
     return reply({ error: "Invalid request." }, 400);
-  const keyForLimit =
-    "tripwire:" + (request.headers.get("CF-Connecting-IP") || "local");
-  const rate = await env.TRAFFIC.limit({ key: keyForLimit });
-  if (!rate.success)
-    return reply({ error: "Too many requests. Please wait." }, 429);
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  const ipKey = "tripwire:ip:" + ip;
   // A returning phone can include 1,024 numeric topic IDs on entry.
   const cmd = await readJson(request.body, 6144);
   if (
@@ -254,14 +251,48 @@ export async function routeRequest(request, env) {
     typeof cmd.key !== "string" ||
     !/^[a-f0-9-]{36}$/.test(cmd.key) ||
     typeof cmd.type !== "string"
-  )
+  ) {
+    const rate = await env.TRAFFIC.limit({ key: ipKey });
+    if (!rate.success)
+      return reply(
+        { error: "Too many requests. Please wait." },
+        429,
+        { "Retry-After": "3" },
+      );
     return reply({ error: "Start a new session." }, 400);
+  }
+  const parsedCode = cmd.type === "create" ? null : parseRoomCode(cmd.code);
+  if (parsedCode && !parsedCode.ok) {
+    const rate = await env.TRAFFIC.limit({ key: ipKey });
+    if (!rate.success)
+      return reply(
+        { error: "Too many requests. Please wait." },
+        429,
+        { "Retry-After": "3" },
+      );
+    return reply({ error: "Check the four-character room code." }, 400);
+  }
+  // Scope normal table traffic per (IP, room) so multiple tables on shared
+  // house-party Wi-Fi NAT never starve one another, while keeping entries and
+  // invalid/unauthenticated requests bounded per IP.
+  const trafficKey = parsedCode
+    ? `tripwire:room:${ip}:${parsedCode.value}`
+    : ipKey;
+  const rate = await env.TRAFFIC.limit({ key: trafficKey });
+  if (!rate.success)
+    return reply(
+      { error: "Too many requests. Please wait." },
+      429,
+      { "Retry-After": "3" },
+    );
   if (["create", "join"].includes(cmd.type)) {
-    const limit = await env.ENTRIES.limit({
-      key: keyForLimit,
-    });
+    const limit = await env.ENTRIES.limit({ key: ipKey });
     if (!limit.success)
-      return reply({ error: "Too many tries. Wait one minute." }, 429);
+      return reply(
+        { error: "Too many tries. Wait one minute." },
+        429,
+        { "Retry-After": "15" },
+      );
   }
   const key = cmd.key;
   delete cmd.key;
@@ -269,12 +300,25 @@ export async function routeRequest(request, env) {
     const code =
       cmd.type === "create"
         ? roomCodeFromBytes(crypto.getRandomValues(new Uint8Array(4)))
-        : parseRoomCode(cmd.code);
-    if (!code.ok)
-      return reply({ error: "Check the four-character room code." }, 400);
+        : parsedCode;
     const table = env.ROOMS.getByName(code.value);
     const result = await table.play(code.value, key, cmd);
-    if (!result.collision) return reply(result, result.error ? 409 : 200);
+    if (!result.collision) {
+      if (
+        parsedCode &&
+        (result.error === "Join this room again." ||
+          result.error === "No open table with that code.")
+      ) {
+        const probe = await env.TRAFFIC.limit({ key: ipKey });
+        if (!probe.success)
+          return reply(
+            { error: "Too many requests. Please wait." },
+            429,
+            { "Retry-After": "3" },
+          );
+      }
+      return reply(result, result.error ? 409 : 200);
+    }
   }
   return reply({ error: "Could not deal a code. Try again." }, 503);
 }
