@@ -18,18 +18,36 @@ export function key(word) {
 // Used on whole words and the final token of multi-word answers.
 const irregularForms = {
   knife: ["knives"],
+  pocketknife: ["pocketknives"],
+  butterknife: ["butterknives"],
+  steakknife: ["steakknives"],
+  jackknife: ["jackknives"],
+  penknife: ["penknives"],
   leaf: ["leaves"],
+  tealeaf: ["tealeaves"],
+  bayleaf: ["bayleaves"],
+  newleaf: ["newleaves"],
+  figleaf: ["figleaves"],
+  goldleaf: ["goldleaves"],
+  cloverleaf: ["cloverleaves"],
+  flyleaf: ["flyleaves"],
+  looseleaf: ["looseleaves"],
+  corianderleaf: ["corianderleaves"],
   life: ["lives"],
   loaf: ["loaves"],
+  meatloaf: ["meatloaves"],
   wolf: ["wolves"],
   werewolf: ["werewolves"],
   scarf: ["scarves", "scarfs"],
+  headscarf: ["headscarves", "headscarfs"],
   shelf: ["shelves"],
   bookshelf: ["bookshelves"],
   half: ["halves"],
   calf: ["calves"],
   elf: ["elves"],
   wife: ["wives"],
+  housewife: ["housewives"],
+  midwife: ["midwives"],
   thief: ["thieves"],
   hoof: ["hooves", "hoofs"],
   dwarf: ["dwarves", "dwarfs"],
@@ -37,12 +55,34 @@ const irregularForms = {
   self: ["selves"],
   themself: ["themselves"],
   mouse: ["mice"],
+  fieldmouse: ["fieldmice"],
+  dormouse: ["dormice"],
+  titmouse: ["titmice"],
   louse: ["lice"],
   tooth: ["teeth"],
+  eyetooth: ["eyeteeth"],
+  bucktooth: ["buckteeth"],
+  sawtooth: ["sawteeth"],
+  sweettooth: ["sweetteeth"],
+  baretooth: ["bareteeth"],
+  brushtooth: ["brushteeth"],
   foot: ["feet"],
+  rabbitsfoot: ["rabbitsfeet"],
+  flatfoot: ["flatfeet", "flatfoots"],
+  tenderfoot: ["tenderfeet", "tenderfoots"],
   goose: ["geese"],
   person: ["people", "persons"],
+  elderlyperson: ["elderlypeople", "elderlypersons"],
+  salesperson: ["salespeople", "salespersons"],
+  spokesperson: ["spokespeople", "spokespersons"],
+  chairperson: ["chairpeople", "chairpersons"],
+  businessperson: ["businesspeople", "businesspersons"],
   child: ["children"],
+  grandchild: ["grandchildren"],
+  stepchild: ["stepchildren"],
+  godchild: ["godchildren"],
+  schoolchild: ["schoolchildren"],
+  brainchild: ["brainchildren"],
   man: ["men"],
   woman: ["women"],
   doorman: ["doormen"],
@@ -51,6 +91,9 @@ const irregularForms = {
   fireman: ["firemen"],
   policeman: ["policemen"],
   mailman: ["mailmen"],
+  postman: ["postmen"],
+  milkman: ["milkmen"],
+  handyman: ["handymen"],
   gentleman: ["gentlemen"],
   caveman: ["cavemen"],
   chairman: ["chairmen"],
@@ -59,23 +102,63 @@ const irregularForms = {
   spokesman: ["spokesmen"],
   workman: ["workmen"],
   watchman: ["watchmen"],
+  craftsman: ["craftsmen"],
+  freshman: ["freshmen"],
+  stuntman: ["stuntmen"],
+  cameraman: ["cameramen"],
+  anchorman: ["anchormen"],
+  congressman: ["congressmen"],
+  deliveryman: ["deliverymen"],
+  garbageman: ["garbagemen"],
+  weatherman: ["weathermen"],
+  repairman: ["repairmen"],
+  barman: ["barmen"],
+  gunman: ["gunmen"],
+  hitman: ["hitmen"],
+  madman: ["madmen"],
+  conman: ["conmen"],
+  nobleman: ["noblemen"],
+  statesman: ["statesmen"],
+  tradesman: ["tradesmen"],
+  woodsman: ["woodsmen"],
+  seaman: ["seamen"],
+  showman: ["showmen"],
+  wingman: ["wingmen"],
   policewoman: ["policewomen"],
   businesswoman: ["businesswomen"],
   chairwoman: ["chairwomen"],
   spokeswoman: ["spokeswomen"],
+  firewoman: ["firewomen"],
+  mailwoman: ["mailwomen"],
+  postwoman: ["postwomen"],
+  congresswoman: ["congresswomen"],
+  saleswoman: ["saleswomen"],
+  superwoman: ["superwomen"],
+  anchorwoman: ["anchorwomen"],
+  camerawoman: ["camerawomen"],
+  stuntwoman: ["stuntwomen"],
+  craftswoman: ["craftswomen"],
+  gentlewoman: ["gentlewomen"],
+  noblewoman: ["noblewomen"],
   ox: ["oxen"],
   die: ["dice"],
   cactus: ["cacti", "cactuses"],
-  octopus: ["octopi", "octopuses"],
+  octopus: ["octopi", "octopuses", "octopodes"],
+  hippopotamus: ["hippopotamuses", "hippopotami"],
   fungus: ["fungi", "funguses"],
   alumnus: ["alumni"],
   focus: ["foci", "focuses"],
   nucleus: ["nuclei"],
   radius: ["radii", "radiuses"],
+  syllabus: ["syllabi", "syllabuses"],
+  stimulus: ["stimuli"],
   bus: ["buses", "busses"],
+  schoolbus: ["schoolbuses", "schoolbusses"],
   quiz: ["quizzes"],
   mango: ["mangoes", "mangos"],
   hero: ["heroes"],
+  superhero: ["superheroes"],
+  antihero: ["antiheroes"],
   volcano: ["volcanoes", "volcanos"],
   echo: ["echoes"],
   torpedo: ["torpedoes"],
@@ -88,25 +171,55 @@ const irregularForms = {
   zero: ["zeroes", "zeros"],
   avocado: ["avocadoes", "avocados"],
   potato: ["potatoes"],
+  sweetpotato: ["sweetpotatoes"],
+  mashedpotato: ["mashedpotatoes"],
   tomato: ["tomatoes"],
+  alga: ["algae"],
   antenna: ["antennae", "antennas"],
+  formula: ["formulas", "formulae"],
   larva: ["larvae"],
+  nebula: ["nebulae", "nebulas"],
+  vertebra: ["vertebrae", "vertebras"],
   crisis: ["crises"],
+  diagnosis: ["diagnoses"],
   oasis: ["oases"],
   thesis: ["theses"],
   analysis: ["analyses"],
+  axis: ["axes"],
+  basis: ["bases"],
+  hypothesis: ["hypotheses"],
+  parenthesis: ["parentheses"],
+  synopsis: ["synopses"],
+  ellipsis: ["ellipses"],
   index: ["indices", "indexes"],
   appendix: ["appendices", "appendixes"],
   matrix: ["matrices", "matrixes"],
+  vertex: ["vertices", "vertexes"],
+  vortex: ["vortices", "vortexes"],
   phenomenon: ["phenomena"],
   criterion: ["criteria"],
   bacterium: ["bacteria"],
+  aquarium: ["aquariums", "aquaria"],
+  curriculum: ["curriculums", "curricula"],
+  datum: ["data"],
+  medium: ["media", "mediums"],
+  memorandum: ["memorandums", "memoranda"],
+  millennium: ["millennia", "millenniums"],
+  spectrum: ["spectra", "spectrums"],
+  stadium: ["stadiums", "stadia"],
+  bureau: ["bureaus", "bureaux"],
+  chateau: ["chateaus", "chateaux"],
+  plateau: ["plateaus", "plateaux"],
+  graffito: ["graffiti"],
+  paparazzo: ["paparazzi"],
 };
 const irregularPlural = new Map();
+const irregularPlurals = new Map();
 const irregularSingular = new Map();
-for (const [singular, plurals] of Object.entries(irregularForms)) {
-  irregularPlural.set(singular, plurals[0]);
-  for (const form of plurals) irregularSingular.set(form, singular);
+for (const [singular, forms] of Object.entries(irregularForms)) {
+  irregularPlural.set(singular, forms[0]);
+  irregularPlurals.set(singular, forms);
+  for (const form of forms) irregularSingular.set(form, singular);
 }
 
 function splitTail(word) {
@@ -122,8 +235,9 @@ function compact(word) {
 }
 
 // Match common and irregular English plurals in either direction, plus
-// spaced/closed compounds (e.g. "ice cream" vs "icecream"). Do not stem
-// arbitrary words or fuzzy-match guesses with similar spellings.
+// spaced/closed compounds (e.g. "ice cream" vs "icecream", "tea leaf" vs
+// "tealeaves"). Do not stem arbitrary words or fuzzy-match guesses with
+// similar spellings.
 export function plural(word) {
   const [head, tail] = splitTail(word);
   if (irregularPlural.has(tail)) return head + irregularPlural.get(tail);
@@ -131,8 +245,22 @@ export function plural(word) {
   if (/(s|x|z|ch|sh)$/.test(tail)) return head + tail + "es";
   return head + tail + "s";
 }
+function pluralForms(word) {
+  const [head, tail] = splitTail(word);
+  const forms = irregularPlurals.get(tail);
+  return forms ? forms.map((p) => head + p) : [plural(word)];
+}
 function eqOrPlural(a, b) {
-  return a === b || plural(a) === b || plural(b) === a;
+  return a === b || pluralForms(a).includes(b) || pluralForms(b).includes(a);
+}
+function eqOrCompactPlural(a, b) {
+  const ca = compact(a),
+    cb = compact(b);
+  return (
+    ca === cb ||
+    pluralForms(a).some((p) => compact(p) === cb) ||
+    pluralForms(b).some((p) => compact(p) === ca)
+  );
 }
 export function sameAnswer(a, b) {
   const x = key(a),
@@ -142,6 +270,7 @@ export function sameAnswer(a, b) {
   const sx = singularize(x),
     sy = singularize(y);
   if (eqOrPlural(sx, sy)) return true;
+  if (eqOrCompactPlural(x, y) || eqOrCompactPlural(sx, sy)) return true;
   const cx = compact(sx),
     cy = compact(sy);
   if (eqOrPlural(cx, cy)) return true;

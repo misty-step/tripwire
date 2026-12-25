@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { move, newRoom } from "../game.js";
-import { ballot, cleanPick, sameAnswer } from "../public/rules.js";
+import { ballot, cleanPick, plural, sameAnswer } from "../public/rules.js";
 import { table } from "../public/views.js";
 import { deck } from "../deck.js";
 
@@ -265,5 +265,134 @@ test("all 24 real deck irregular-plural and spaced-compound pairs collide determ
     ["glove", "glof"],
   ]) {
     assert.ok(!sameAnswer(a, b), `unexpected collision: ${a} vs ${b}`);
+  }
+});
+
+test("compound irregular deck words and closed multi-word irregulars collide cleanly without false positives", () => {
+  for (const [a, b] of [
+    ["superhero", "superheroes"],
+    ["super hero", "superheroes"],
+    ["super heroes", "superhero"],
+    ["super-hero", "superheroes"],
+    ["antihero", "antiheroes"],
+    ["postman", "postmen"],
+    ["post man", "postmen"],
+    ["milkman", "milkmen"],
+    ["handyman", "handymen"],
+    ["firewoman", "firewomen"],
+    ["salesperson", "salespeople"],
+    ["grandchild", "grandchildren"],
+    ["pocketknife", "pocketknives"],
+    ["meatloaf", "meatloaves"],
+    ["housewife", "housewives"],
+    ["headscarf", "headscarves"],
+    ["headscarf", "headscarfs"],
+    ["alga", "algae"],
+    ["diagnosis", "diagnoses"],
+    ["formula", "formulae"],
+    ["formulas", "formulae"],
+    ["hippopotamus", "hippopotami"],
+    ["hippopotamuses", "hippopotami"],
+    ["aquarium", "aquaria"],
+    ["stadium", "stadia"],
+    ["octopus", "octopodes"],
+    ["datum", "data"],
+    ["tea leaves", "tealeaves"],
+    ["tea leaves", "tealeaf"],
+    ["tea leaf", "tealeaves"],
+    ["tealeaf", "tealeaves"],
+    ["tea-leaf", "tealeaves"],
+    ["new leaves", "newleaves"],
+    ["new leaf", "newleaves"],
+    ["coriander leaves", "corianderleaves"],
+    ["coriander leaf", "corianderleaves"],
+    ["sweet potato", "sweetpotatoes"],
+    ["sweet potatoes", "sweetpotato"],
+    ["sweetpotato", "sweetpotatoes"],
+    ["mashed potatoes", "mashedpotato"],
+    ["mashed potato", "mashedpotatoes"],
+    ["school bus", "schoolbuses"],
+    ["school bus", "schoolbusses"],
+    ["school buses", "schoolbusses"],
+    ["schoolbus", "schoolbusses"],
+    ["elderly person", "elderlypeople"],
+    ["elderly people", "elderlyperson"],
+    ["bare teeth", "baretooth"],
+    ["brush teeth", "brushtooth"],
+    ["rabbit's foot", "rabbitsfeet"],
+    ["rabbitsfoot", "rabbit's feet"],
+    // Open-ended closed multi-word irregulars resolved before compacting.
+    ["black wolf", "blackwolves"],
+    ["black wolves", "blackwolf"],
+    ["cherry tomato", "cherrytomatoes"],
+    ["city bus", "citybusses"],
+    ["green scarf", "greenscarves"],
+    ["green scarves", "greenscarfs"],
+    ["wild goose", "wildgeese"],
+    ["sharp knife", "sharpknives"],
+  ]) {
+    assert.ok(sameAnswer(a, b), `expected ${a} === ${b}`);
+    assert.ok(sameAnswer(b, a), `expected ${b} === ${a}`);
+    const forward = ballot([a], { 1: b });
+    assert.equal(forward.words.length, 1, `ballot failed for ${a} vs ${b}`);
+    assert.equal(forward.picks[1], 0);
+    const reverse = ballot([b], { 1: a });
+    assert.equal(reverse.words.length, 1, `reverse ballot failed for ${b} vs ${a}`);
+    assert.equal(reverse.picks[1], 0);
+  }
+
+  // plural() produces irregular forms for aliases & compounds without regressing regular defaults.
+  assert.equal(plural("superhero"), "superheroes");
+  assert.equal(plural("postman"), "postmen");
+  assert.equal(plural("tealeaf"), "tealeaves");
+  assert.equal(plural("alga"), "algae");
+  assert.equal(plural("diagnosis"), "diagnoses");
+  assert.equal(plural("stadium"), "stadiums");
+  assert.equal(plural("hippopotamus"), "hippopotamuses");
+
+  // Guard against false-positive suffix collisions and prototype keys.
+  for (const [a, b] of [
+    ["leave", "leaf"],
+    ["people leave", "people leaf"],
+    ["olives", "olife"],
+    ["box", "boxen"],
+    ["fox", "foxen"],
+    ["hoodie", "hoodice"],
+    ["police", "polouse"],
+    ["taxes", "taxis"],
+    ["axe", "axis"],
+    ["base", "basis"],
+    ["ramen", "raman"],
+    ["human", "humen"],
+    ["constructor", "toString"],
+  ]) {
+    assert.ok(!sameAnswer(a, b), `unexpected collision: ${a} vs ${b}`);
+    assert.ok(!sameAnswer(b, a), `unexpected reverse collision: ${b} vs ${a}`);
+  }
+
+  // Real-card turn check: "tea leaves" (card 858) and "superheroes" (card 859)
+  // collide with closed/singular write-ins on the authoritative ballot.
+  for (const [cardId, quickWord, writeIn] of [
+    [858, "tea leaves", "tealeaves"],
+    [858, "tea leaves", "tealeaf"],
+    [859, "superheroes", "superhero"],
+    [859, "superheroes", "super hero"],
+  ]) {
+    const { s, play, later } = fixture();
+    s.card = cardId;
+    const expectedIndex = deck[cardId].words.indexOf(quickWord);
+    assert.ok(expectedIndex >= 0, `missing ${quickWord} on card ${cardId}`);
+    play(1, "pick", { word: expectedIndex });
+    play(2, "pick", { word: writeIn });
+    play(3, "pick", { word: expectedIndex === 0 ? 1 : 0 });
+    play(0, "speak", { rush: false });
+    later(8000);
+    const judge = play(0);
+    assert.equal(judge.phase, "judge");
+    assert.equal(judge.words.length, 8, `${writeIn} should collide into ${quickWord}`);
+    const reveal = play(0, "score", { heard: [expectedIndex], count: 1 });
+    assert.equal(reveal.picks[1], expectedIndex);
+    assert.equal(reveal.picks[2], expectedIndex);
+    assert.deepEqual(reveal.result.delta, { 0: 1, 1: 0, 2: 0, 3: 0 });
   }
 });
