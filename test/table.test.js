@@ -164,3 +164,49 @@ test("listeners keep Check my pick during talk without exposing words or other s
   assert.match(practiceHtml, /Check my pick/);
   assert.match(practiceHtml, /bird/);
 });
+
+test("a pending or unconfirmed pick stays covered until the player reviews it", () => {
+  const { play } = game();
+  const listener = play(1);
+  const text = "private prediction";
+  const draft = { text, pick: text };
+  const sending = table(listener, { ...draft, cover: "sending" });
+  assert.match(sending, /Sealing your pick/);
+  assert.doesNotMatch(sending, /private prediction|write-in|reviewPick|sealed\./);
+  const failed = table(listener, { ...draft, cover: "unconfirmed" });
+  assert.match(failed, /reviewPick/);
+  assert.doesNotMatch(failed, /private prediction|write-in|sealed\./);
+  assert.match(table(listener, draft), /value="private prediction"/);
+  const accepted = play(1, "pick", { word: text });
+  assert.match(table(accepted, { ...draft, cover: "sending" }), /sealed\./);
+});
+
+test("a returning watcher sees the reveal, including sealed picks on a skipped turn", () => {
+  const { play, room, later } = game();
+  play(0, "reset");
+  play(4, "join", { name: "Watcher" });
+  later(31000);
+  for (const id of [0, 1, 2, 3]) play(id);
+  play(0, "start");
+  assert.deepEqual(room.lineup, [0, 1, 2, 3]);
+  play(1, "pick", { word: "Purple balloon" });
+  assert.doesNotMatch(table(play(4), {}), /Purple balloon/);
+  play(0, "skip");
+  for (const id of [0, 1, 4]) {
+    const html = table(play(id), {});
+    assert.match(html, /No points awarded/);
+    assert.match(html, /Purple balloon/);
+    assert.doesNotMatch(html, /Not said|Stolen/);
+  }
+  play(0, "next");
+  play(2, "pick", { word: 0 });
+  play(0, "close");
+  play(1, "speak");
+  later(8000);
+  assert.equal(play(0).phase, "judge");
+  play(0, "score", { count: 1, heard: [0] });
+  const html = table(play(4), {});
+  assert.match(html, /Stolen/);
+  assert.match(html, /Standings/);
+  assert.doesNotMatch(html, /data-act="next"/);
+});

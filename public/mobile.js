@@ -35,7 +35,7 @@ export function forgetSeat(code) {
   if (JSON.parse(localStorage.getItem(recent))?.code === code)
     localStorage.removeItem(recent);
 }
-export function recentSeat() {
+export function savedSeat() {
   try {
     const item = JSON.parse(localStorage.getItem(recent));
     if (!item) return;
@@ -44,9 +44,13 @@ export function recentSeat() {
       /^[2-9A-HJ-NP-Z]{4}$/.test(item.code) &&
       localStorage.getItem("tripwire." + item.code)
     )
-      return item.code;
+      return item;
     localStorage.removeItem(recent);
   } catch {}
+}
+
+export function recentSeat() {
+  return savedSeat()?.code;
 }
 
 export function installation() {
