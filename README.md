@@ -1,6 +1,8 @@
 # Tripwire
 
-[Play with friends](https://tripwire.mistystep.io) or [try both roles](https://tripwire.mistystep.io/?practice). Four to eight people play in one room, one phone each. No account or voice capture. Read the [rules](SPEC.md), [product brief](PRODUCT.md) and [design](DESIGN.md).
+[Play with friends](https://tripwire.mistystep.io) or [try both roles](https://tripwire.mistystep.io/?practice). Four to eight people play in one room, one phone each. No account required. No voice capture.
+
+Read how to [set up a room](intent/rooms.md), [play and score](intent/rules.md) and [play on a phone](intent/mobile.md). The [full set of promises](intent/) includes optional accounts, privacy and terms. [Who plays](people.md) connects each promise to a player or a check. See the [product brief](PRODUCT.md) and [art direction](DESIGN.md) for the choices behind the game.
 
 ## Predictions and repeat play
 
