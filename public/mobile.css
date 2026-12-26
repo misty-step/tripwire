@@ -2,7 +2,12 @@
 .invite-actions {
   display: flex;
   justify-content: center;
+  align-items: stretch;
   gap: 14px;
+}
+.invite-actions .icon {
+  width: 18px;
+  height: 18px;
 }
 .invite-actions button {
   flex: 1;

@@ -1,8 +1,11 @@
 import { parseRoomCode, roomCodeFromBytes } from "./vendor/parlor/core.ts";
 import pkg from "./package.json" with { type: "json" };
 import { serveFilm } from "./media.js";
+import { buildOpenApiSpec } from "./openapi.js";
+import { buildLlmsTxt } from "./llms.js";
 import {
   createAuth,
+  isSupportedAuthPath,
   originsFor,
   signInStatus,
   visibleEmail,
@@ -62,11 +65,23 @@ function allowedOrigin(request, env, url) {
   return header === url.origin || (Boolean(env.ORIGIN) && header === env.ORIGIN);
 }
 
+// Non-browser headless clients (curl, native iOS, agents) omit Origin on the
+// cookie-free /api/table endpoint, while cross-origin browser requests send an
+// Origin header that is strictly checked.
+function allowedTableOrigin(request, env, url) {
+  const header = request.headers.get("origin");
+  if (header === null) return true;
+  return header === url.origin || (Boolean(env.ORIGIN) && header === env.ORIGIN);
+}
+
 const reply = (data, status = 200, headers = {}) =>
   Response.json(data, {
     status,
     headers: { "Cache-Control": "no-store", ...headers },
   });
+
+const methodNotAllowed = (allow = "GET, HEAD") =>
+  reply({ error: "Method not allowed." }, 405, { Allow: allow });
 
 async function handleAccount(request, env, url) {
   const signIn = signInStatus(env);
@@ -204,8 +219,11 @@ export async function routeRequest(request, env) {
   )
     return serveFilm(request, env.ASSETS);
   if (url.pathname === "/api/health") {
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return methodNotAllowed();
     const version = env.RELEASE_VERSION || `v${pkg.version}`;
-    return reply({
+    const body = {
+      ok: true,
       service: "tripwire",
       status: "ok",
       environment: env.RELEASE ? "production" : "local",
@@ -213,9 +231,52 @@ export async function routeRequest(request, env) {
       releaseVersion: version,
       release: env.RELEASE || "dev",
       signIn: signInStatus(env),
-    });
+      links: {
+        openapi: "/openapi.json",
+        llms: "/llms.txt",
+      },
+    };
+    return request.method === "HEAD"
+      ? new Response(null, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+          },
+        })
+      : reply(body);
+  }
+  if (url.pathname === "/openapi.json") {
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return methodNotAllowed();
+    const { origin } = originsFor(request, env);
+    const version = env.RELEASE_VERSION || pkg.version;
+    const spec = buildOpenApiSpec({ origin, version });
+    const headers = {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-cache",
+    };
+    return request.method === "HEAD"
+      ? new Response(null, { status: 200, headers })
+      : new Response(JSON.stringify(spec, null, 2), { status: 200, headers });
+  }
+  if (url.pathname === "/llms.txt") {
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return methodNotAllowed();
+    const { origin } = originsFor(request, env);
+    const version = env.RELEASE_VERSION || pkg.version;
+    const text = buildLlmsTxt({ origin, version });
+    const headers = {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-cache",
+    };
+    return request.method === "HEAD"
+      ? new Response(null, { status: 200, headers })
+      : new Response(text, { status: 200, headers });
   }
   if (url.pathname.startsWith("/api/auth/")) {
+    if (!isSupportedAuthPath(url.pathname))
+      return reply({ error: "Not found." }, 404);
     const status = signInStatus(env);
     if (!status.on) return reply({ error: "Sign-in isn’t set up here." }, 503);
     if (
@@ -247,7 +308,7 @@ export async function routeRequest(request, env) {
   };
   if (
     request.method !== "POST" ||
-    !allowedOrigin(request, env, url) ||
+    !allowedTableOrigin(request, env, url) ||
     !request.headers.get("content-type")?.startsWith("application/json")
   )
     return invalid("Invalid request.");

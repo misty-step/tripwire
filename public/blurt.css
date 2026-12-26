@@ -149,7 +149,9 @@
   font-size: 25px;
 }
 .comic .primary:disabled {
-  opacity: 0.63;
+  opacity: 1;
+  background: light-dark(#edd489, #c9a64c);
+  color: var(--key);
 }
 .comic :is(.primary, .outline, .word):active:not(:disabled) {
   transform: translate(3px, 3px);
