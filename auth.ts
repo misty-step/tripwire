@@ -137,3 +137,31 @@ export function createAuth(
 }
 
 export type TripwireAuth = ReturnType<typeof createAuth>;
+
+/** Exact Better Auth routes exposed by Tripwire's passwordless account setup. */
+export const AUTH_ROUTES = [
+  { method: "GET", path: "/api/auth/ok" },
+  { method: "GET", path: "/api/auth/get-session" },
+  { method: "POST", path: "/api/auth/sign-out" },
+  { method: "POST", path: "/api/auth/sign-in/magic-link" },
+  { method: "GET", path: "/api/auth/magic-link/verify" },
+  { method: "GET", path: "/api/auth/passkey/generate-register-options" },
+  { method: "POST", path: "/api/auth/passkey/verify-registration" },
+  { method: "GET", path: "/api/auth/passkey/generate-authenticate-options" },
+  { method: "POST", path: "/api/auth/passkey/verify-authentication" },
+  { method: "GET", path: "/api/auth/passkey/list-user-passkeys" },
+  { method: "POST", path: "/api/auth/passkey/delete-passkey" },
+  { method: "POST", path: "/api/auth/passkey/update-passkey" },
+  { method: "POST", path: "/api/auth/update-user" },
+  { method: "GET", path: "/api/auth/list-sessions" },
+  { method: "POST", path: "/api/auth/revoke-session" },
+  { method: "POST", path: "/api/auth/revoke-sessions" },
+  { method: "POST", path: "/api/auth/revoke-other-sessions" },
+] as const;
+
+const SUPPORTED_AUTH_PATHS = new Set<string>(AUTH_ROUTES.map((r) => r.path));
+
+/** Returns true when pathname matches one of Tripwire's active Better Auth routes. */
+export function isSupportedAuthPath(pathname: string): boolean {
+  return SUPPORTED_AUTH_PATHS.has(pathname);
+}

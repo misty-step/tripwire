@@ -8,7 +8,7 @@
   "assets": {
     "directory": "public",
     "binding": "ASSETS",
-    "run_worker_first": ["/film/tall.mp4", "/film/wide.mp4"]
+    "run_worker_first": ["/api/*", "/openapi.json", "/llms.txt", "/film/tall.mp4", "/film/wide.mp4"]
   },
   "vars": {
     "EMAIL_FROM": "tripwire@forms.mistystep.io"

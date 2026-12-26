@@ -377,9 +377,9 @@ dialog[open] {
 .scores .line:first-child {
   font-size: 14px;
 }
-.stage .primary + .outline,
-.stage button + .bare,
-form .bare {
+.stage > .primary + .outline,
+.stage > button + .bare,
+form > .bare {
   margin-top: -6px;
 }
 .stage .eyebrow,
