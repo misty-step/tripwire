@@ -1,5 +1,6 @@
 import pkg from "./package.json" with { type: "json" };
 import { PRODUCTION_ORIGIN } from "./openapi.js";
+import { maxPick } from "./public/rules.js";
 
 export function buildLlmsTxt({
   origin = PRODUCTION_ORIGIN,
@@ -7,6 +8,10 @@ export function buildLlmsTxt({
 } = {}) {
   const base = String(origin || PRODUCTION_ORIGIN).replace(/\/+$/, "");
   const cleanVersion = String(version).replace(/^v/, "");
+  const isHttps = base.startsWith("https://");
+  const cookiePrefix = isHttps ? "__Secure-" : "";
+  const sessionCookieName = `${cookiePrefix}better-auth.session_token`;
+  const passkeyCookieName = `${cookiePrefix}better-auth.better-auth-passkey`;
   return `# Tripwire
 
 > Spoken prediction party game for 4–8 friends around one table, built by Misty Step.
@@ -25,7 +30,7 @@ export function buildLlmsTxt({
   - Every response is privacy-filtered to the caller's seat: the active speaker never receives \`prompt\` or \`words\` during \`predict\`/\`ready\`, and listeners never see other seats' picks until \`reveal\`.
   - Mutations after \`create\`/\`join\`/\`sync\` require optimistic concurrency fields: \`cycle\`, \`turn\`, and \`phase\`.
   - Rooms expire after 4 hours. Rate limits are isolated per IP+room for normal traffic and per IP for entries/invalid probes; HTTP \`429\` responses include \`Retry-After\`.
-- **Optional Accounts (\`/api/account*\`, \`/api/auth/*\`):** Passwordless email magic links and WebAuthn passkeys using Better Auth session cookies (\`better-auth.session_token\`).
+- **Optional Accounts (\`/api/account*\`, \`/api/auth/*\`):** Passwordless email magic links and WebAuthn passkeys using Better Auth cookies: session cookie \`${sessionCookieName}\` (\`__Secure-better-auth.session_token\` on HTTPS, \`better-auth.session_token\` on local HTTP) and WebAuthn challenge cookie \`${passkeyCookieName}\` (\`__Secure-better-auth.better-auth-passkey\` on HTTPS, \`better-auth.better-auth-passkey\` on local HTTP).
   - Mutations under \`/api/account/*\` require \`Origin: ${base}\` and a valid session cookie (except \`POST /api/account/sign-out\`, which is idempotent).
 
 ## End-to-End Agent Game Loop (\`POST /api/table\`)
@@ -72,7 +77,7 @@ curl -s -X POST ${base}/api/table \\
 Listeners receive \`room.prompt\` and \`room.words\` (8 quick-pick strings). The speaker receives neither.
 
 ### 6. Submit predictions (Listeners)
-Send \`word\` as an integer quick-pick index \`0..7\` OR a custom write-in string (1–40 chars containing letters or numbers):
+Send \`word\` as an integer quick-pick index \`0..7\` OR a custom write-in string (1–${maxPick} chars after trimming/whitespace collapsing, containing letters or numbers):
 \`\`\`bash
 curl -s -X POST ${base}/api/table \\
   -H 'Content-Type: application/json' \\
@@ -142,9 +147,9 @@ Other table commands:
 - \`POST /api/auth/sign-out\` — Revoke session via Better Auth.
 - \`POST /api/auth/sign-in/magic-link\` — Send one-time 10-minute email sign-in link (3/60s IP limit).
 - \`GET /api/auth/magic-link/verify\` — Verify \`?token=...\` magic link and issue session cookie.
-- \`GET /api/auth/passkey/generate-register-options\` — Create WebAuthn registration options + challenge cookie.
-- \`POST /api/auth/passkey/verify-registration\` — Verify WebAuthn registration attestation.
-- \`GET /api/auth/passkey/generate-authenticate-options\` — Create WebAuthn authentication options + challenge cookie.
+- \`GET /api/auth/passkey/generate-register-options\` — Create WebAuthn registration options and set the \`${passkeyCookieName}\` challenge cookie.
+- \`POST /api/auth/passkey/verify-registration\` — Verify WebAuthn registration attestation against \`${passkeyCookieName}\`.
+- \`GET /api/auth/passkey/generate-authenticate-options\` — Create WebAuthn authentication options and set the \`${passkeyCookieName}\` challenge cookie.
 - \`POST /api/auth/passkey/verify-authentication\` — Verify WebAuthn sign-in assertion and issue session cookie.
 - \`GET /api/auth/passkey/list-user-passkeys\` — List user passkeys.
 - \`POST /api/auth/passkey/delete-passkey\` — Delete passkey via Better Auth.

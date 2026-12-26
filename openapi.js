@@ -1,4 +1,5 @@
 import pkg from "./package.json" with { type: "json" };
+import { maxPick } from "./public/rules.js";
 
 export const PRODUCTION_ORIGIN = "https://tripwire.mistystep.io";
 
@@ -178,6 +179,10 @@ export function buildOpenApiSpec({
   version = pkg.version,
 } = {}) {
   const normalizedOrigin = String(origin || PRODUCTION_ORIGIN).replace(/\/+$/, "");
+  const isHttps = normalizedOrigin.startsWith("https://");
+  const cookiePrefix = isHttps ? "__Secure-" : "";
+  const sessionCookieName = `${cookiePrefix}better-auth.session_token`;
+  const passkeyCookieName = `${cookiePrefix}better-auth.better-auth-passkey`;
   const servers =
     normalizedOrigin === PRODUCTION_ORIGIN
       ? [{ url: PRODUCTION_ORIGIN, description: "Production Tripwire server" }]
@@ -590,10 +595,30 @@ export function buildOpenApiSpec({
               description: "Relative URL to redirect to after successful verification.",
               schema: { type: "string" },
             },
+            {
+              name: "newUserCallbackURL",
+              in: "query",
+              required: false,
+              description: "Optional redirect URL for first-time sign-in.",
+              schema: { type: "string" },
+            },
+            {
+              name: "errorCallbackURL",
+              in: "query",
+              required: false,
+              description: "Optional redirect URL when verification fails or expires.",
+              schema: { type: "string" },
+            },
           ],
           responses: {
             200: {
               description: "Verification succeeded without redirect.",
+              headers: {
+                "Set-Cookie": {
+                  description: `Sets the signed ${sessionCookieName} session cookie.`,
+                  schema: { type: "string" },
+                },
+              },
               content: json(ref("AuthSessionResponse")),
             },
             302: {
@@ -602,6 +627,10 @@ export function buildOpenApiSpec({
               headers: {
                 Location: {
                   description: "Redirect destination URL.",
+                  schema: { type: "string" },
+                },
+                "Set-Cookie": {
+                  description: `Sets the signed ${sessionCookieName} session cookie when verification succeeds.`,
                   schema: { type: "string" },
                 },
               },
@@ -638,6 +667,12 @@ export function buildOpenApiSpec({
           responses: {
             200: {
               description: "WebAuthn registration options JSON.",
+              headers: {
+                "Set-Cookie": {
+                  description: `Sets the signed ${passkeyCookieName} challenge cookie (Max-Age=300; HttpOnly; SameSite=Lax${isHttps ? "; Secure" : ""}).`,
+                  schema: { type: "string" },
+                },
+              },
               content: json(ref("PasskeyRegistrationOptions")),
             },
             400: errorResponse("Invalid query parameters.", "AuthErrorResponse"),
@@ -652,7 +687,10 @@ export function buildOpenApiSpec({
           description:
             "Validates the WebAuthn attestation response against the challenge cookie, stores the passkey in D1, and optionally creates a new passkey-only user and session when `createSession: true`.",
           tags: ["Auth"],
-          security: [{ PasskeyChallengeCookie: [] }],
+          security: [
+            { PasskeyChallengeCookie: [], SessionCookie: [] },
+            { PasskeyChallengeCookie: [] },
+          ],
           parameters: [optionalOriginHeaderParam],
           requestBody: {
             required: true,
@@ -661,6 +699,12 @@ export function buildOpenApiSpec({
           responses: {
             200: {
               description: "Passkey registered.",
+              headers: {
+                "Set-Cookie": {
+                  description: `Sets the signed ${sessionCookieName} session cookie when createSession is true.`,
+                  schema: { type: "string" },
+                },
+              },
               content: json(ref("PasskeyRecord")),
             },
             400: errorResponse(
@@ -683,6 +727,12 @@ export function buildOpenApiSpec({
           responses: {
             200: {
               description: "WebAuthn authentication options JSON.",
+              headers: {
+                "Set-Cookie": {
+                  description: `Sets the signed ${passkeyCookieName} challenge cookie (Max-Age=300; HttpOnly; SameSite=Lax${isHttps ? "; Secure" : ""}).`,
+                  schema: { type: "string" },
+                },
+              },
               content: json(ref("PasskeyAuthenticationOptions")),
             },
             429: errorResponse("Auth rate limit exceeded.", "AuthErrorResponse"),
@@ -706,6 +756,12 @@ export function buildOpenApiSpec({
           responses: {
             200: {
               description: "Passkey sign-in succeeded and session cookie issued.",
+              headers: {
+                "Set-Cookie": {
+                  description: `Sets the signed ${sessionCookieName} session cookie.`,
+                  schema: { type: "string" },
+                },
+              },
               content: json(ref("AuthSessionResponse")),
             },
             400: errorResponse(
@@ -907,16 +963,16 @@ export function buildOpenApiSpec({
         SessionCookie: {
           type: "apiKey",
           in: "cookie",
-          name: "better-auth.session_token",
+          name: sessionCookieName,
           description:
-            "Signed Better Auth session cookie set after magic-link verification or passkey authentication (prefixed __Secure- on HTTPS).",
+            "Signed Better Auth session cookie set after magic-link verification or passkey authentication (`__Secure-better-auth.session_token` on HTTPS; `better-auth.session_token` on local HTTP).",
         },
         PasskeyChallengeCookie: {
           type: "apiKey",
           in: "cookie",
-          name: "better-auth.passkey",
+          name: passkeyCookieName,
           description:
-            "Short-lived WebAuthn challenge cookie issued by passkey registration or authentication option endpoints.",
+            "Short-lived signed WebAuthn challenge cookie (Max-Age=300) issued by passkey registration or authentication option endpoints (`__Secure-better-auth.better-auth-passkey` on HTTPS; `better-auth.better-auth-passkey` on local HTTP).",
         },
       },
       schemas: {
@@ -1005,6 +1061,14 @@ export function buildOpenApiSpec({
           properties: {
             ...tableCommandBaseProps,
             type: { type: "string", const: "create" },
+            code: {
+              type: "string",
+              description:
+                "Optional ignored room code on create (the web client sends an empty string \"\").",
+            },
+            cycle: turnGuardProps.cycle,
+            turn: turnGuardProps.turn,
+            phase: turnGuardProps.phase,
             name: { type: "string", minLength: 1, maxLength: 24 },
             recent: {
               type: "array",
@@ -1021,7 +1085,10 @@ export function buildOpenApiSpec({
           properties: {
             ...tableCommandBaseProps,
             type: { type: "string", const: "join" },
-            code: { type: "string", minLength: 4, maxLength: 4 },
+            code: turnGuardProps.code,
+            cycle: turnGuardProps.cycle,
+            turn: turnGuardProps.turn,
+            phase: turnGuardProps.phase,
             name: { type: "string", minLength: 1, maxLength: 24 },
             recent: {
               type: "array",
@@ -1038,7 +1105,10 @@ export function buildOpenApiSpec({
           properties: {
             ...tableCommandBaseProps,
             type: { type: "string", const: "sync" },
-            code: { type: "string", minLength: 4, maxLength: 4 },
+            code: turnGuardProps.code,
+            cycle: turnGuardProps.cycle,
+            turn: turnGuardProps.turn,
+            phase: turnGuardProps.phase,
           },
           additionalProperties: false,
         },
@@ -1106,8 +1176,8 @@ export function buildOpenApiSpec({
                 {
                   type: "string",
                   minLength: 1,
-                  maxLength: 40,
-                  description: "Custom write-in prediction containing letters or numbers.",
+                  maxLength: maxPick,
+                  description: `Custom write-in prediction (1–${maxPick} characters after NFKC normalization and whitespace collapsing, containing at least one letter or number and no control/format/surrogate characters).`,
                 },
               ],
             },

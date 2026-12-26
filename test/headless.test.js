@@ -680,3 +680,195 @@ test("all documented /api/account and /api/auth endpoints conform to live OpenAP
     await req("/api/auth/sign-out", "POST"),
   );
 });
+
+test("OpenAPI and /llms.txt match browser create/sync payloads, 36-char write-in cap, and exact Better Auth cookie names", async (t) => {
+  const site = createLiveEnv();
+  t.after(() => site.db.close());
+
+  const spec = await (
+    await routeRequest(new Request(ORIGIN + "/openapi.json"), site.env)
+  ).json();
+  const llms = await (
+    await routeRequest(new Request(ORIGIN + "/llms.txt"), site.env)
+  ).text();
+  const tableReqSchema =
+    spec.paths["/api/table"].post.requestBody.content["application/json"].schema;
+  const tableResSchema =
+    spec.paths["/api/table"].post.responses["200"].content["application/json"].schema;
+
+  const post = async (payload) => {
+    const res = await routeRequest(
+      new Request(ORIGIN + "/api/table", {
+        method: "POST",
+        headers: {
+          origin: ORIGIN,
+          "content-type": "application/json",
+          "cf-connecting-ip": "203.0.113.55",
+        },
+        body: JSON.stringify(payload),
+      }),
+      site.env,
+    );
+    return { status: res.status, data: await res.json() };
+  };
+
+  // 1. Browser create payload sends code: "" and recent: []
+  const keys = [
+    "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+    "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+    "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4",
+  ];
+  const browserCreate = {
+    key: keys[0],
+    type: "create",
+    code: "",
+    version: 2,
+    name: "Alice",
+    recent: [],
+  };
+  assert.deepEqual(validateSchema(spec, tableReqSchema, browserCreate), []);
+  const created = await post(browserCreate);
+  assert.equal(created.status, 200);
+  assert.deepEqual(validateSchema(spec, tableResSchema, created.data), []);
+  const code = created.data.room.code;
+
+  // 2. Browser sync polling sends phase, cycle, and turn alongside code
+  const browserSync = {
+    key: keys[0],
+    type: "sync",
+    code,
+    phase: created.data.room.phase,
+    cycle: created.data.room.cycle,
+    turn: created.data.room.turn,
+    version: 2,
+  };
+  assert.deepEqual(validateSchema(spec, tableReqSchema, browserSync), []);
+  const synced = await post(browserSync);
+  assert.equal(synced.status, 200);
+  assert.deepEqual(validateSchema(spec, tableResSchema, synced.data), []);
+
+  // Join 3 more players and start
+  for (let i = 1; i < 4; i++) {
+    const joinCmd = {
+      key: keys[i],
+      type: "join",
+      code,
+      name: ["", "Ben", "Cara", "Dan"][i],
+      recent: [],
+      version: 2,
+    };
+    assert.deepEqual(validateSchema(spec, tableReqSchema, joinCmd), []);
+    const joined = await post(joinCmd);
+    assert.equal(joined.status, 200);
+  }
+  const started = await post({
+    key: keys[0],
+    type: "start",
+    code,
+    cycle: 0,
+    turn: 0,
+    phase: "lobby",
+    version: 2,
+  });
+  assert.equal(started.status, 200);
+
+  // 3. Write-in cap: 37-40 chars rejected by BOTH OpenAPI schema and live game; 36 chars accepted by BOTH
+  assert.match(llms, /1–36 chars/);
+  assert.doesNotMatch(llms, /1–40 chars/);
+  for (const len of [37, 38, 39, 40]) {
+    const tooLong = {
+      key: keys[1],
+      type: "pick",
+      code,
+      cycle: 1,
+      turn: 0,
+      phase: "predict",
+      word: "x".repeat(len),
+      version: 2,
+    };
+    assert.ok(
+      validateSchema(spec, tableReqSchema, tooLong).length > 0,
+      `OpenAPI must reject ${len}-char write-in`,
+    );
+    const res = await post(tooLong);
+    assert.equal(res.status, 409, `Game must reject ${len}-char write-in`);
+  }
+  const exactMax = {
+    key: keys[1],
+    type: "pick",
+    code,
+    cycle: 1,
+    turn: 0,
+    phase: "predict",
+    word: "x".repeat(36),
+    version: 2,
+  };
+  assert.deepEqual(validateSchema(spec, tableReqSchema, exactMax), []);
+  const accepted = await post(exactMax);
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(validateSchema(spec, tableResSchema, accepted.data), []);
+
+  // 4. Passkey challenge & session cookie names match live Set-Cookie on both HTTPS and local HTTP
+  for (const [baseOrigin, expectedPasskey, expectedSession] of [
+    [ORIGIN, "__Secure-better-auth.better-auth-passkey", "__Secure-better-auth.session_token"],
+    ["http://127.0.0.1:8787", "better-auth.better-auth-passkey", "better-auth.session_token"],
+  ]) {
+    const oSpec = await (
+      await routeRequest(new Request(baseOrigin + "/openapi.json"), site.env)
+    ).json();
+    const oLlms = await (
+      await routeRequest(new Request(baseOrigin + "/llms.txt"), site.env)
+    ).text();
+    assert.equal(oSpec.components.securitySchemes.PasskeyChallengeCookie.name, expectedPasskey);
+    assert.equal(oSpec.components.securitySchemes.SessionCookie.name, expectedSession);
+    assert.ok(oLlms.includes(expectedPasskey));
+    assert.ok(oLlms.includes(expectedSession));
+
+    for (const ep of [
+      "/api/auth/passkey/generate-register-options?name=ProbeKey",
+      "/api/auth/passkey/generate-authenticate-options",
+    ]) {
+      const optRes = await routeRequest(
+        new Request(baseOrigin + ep, { headers: { "cf-connecting-ip": "203.0.113.55" } }),
+        site.env,
+      );
+      assert.equal(optRes.status, 200);
+      const setCookieNames = optRes.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0].split("=")[0]);
+      assert.ok(
+        setCookieNames.includes(expectedPasskey),
+        `${baseOrigin}${ep} Set-Cookie ${JSON.stringify(setCookieNames)} must include ${expectedPasskey}`,
+      );
+    }
+
+    const email = baseOrigin.startsWith("https") ? "https@example.com" : "http@example.com";
+    const mlRes = await routeRequest(
+      new Request(baseOrigin + "/api/auth/sign-in/magic-link", {
+        method: "POST",
+        headers: {
+          origin: baseOrigin,
+          "content-type": "application/json",
+          "cf-connecting-ip": "203.0.113.55",
+        },
+        body: JSON.stringify({ email, callbackURL: "/?account&signed-in" }),
+      }),
+      site.env,
+    );
+    assert.equal(mlRes.status, 200);
+    const verifyUrl = site.inbox.at(-1).text.match(/https?:\/\/\S+/)[0];
+    const verifyRes = await routeRequest(
+      new Request(verifyUrl, { headers: { "cf-connecting-ip": "203.0.113.55" } }),
+      site.env,
+    );
+    assert.equal(verifyRes.status, 302);
+    const sessionCookieNames = verifyRes.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0].split("=")[0]);
+    assert.ok(
+      sessionCookieNames.includes(expectedSession),
+      `${baseOrigin} magic-link verify Set-Cookie ${JSON.stringify(sessionCookieNames)} must include ${expectedSession}`,
+    );
+  }
+});
