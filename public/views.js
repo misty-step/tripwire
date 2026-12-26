@@ -188,14 +188,16 @@ function judge(s, draft) {
 }
 
 function result(s, speaker, name) {
-  if (s.result.skipped) return "<h1>Turn skipped</h1><p>No points awarded.</p>";
   const self = s.me === speaker;
-  const { count, delta, bonus = 0 } = s.result;
+  const { count, delta, bonus = 0, skipped } = s.result;
   const kept = delta[speaker] - bonus;
   const verb = self ? "You keep" : name(speaker) + " keeps";
   const who = self ? "You" : name(speaker);
-  return `<h1>${verb} <em>${kept} of ${count}</em></h1>
-    <p>${esc(s.prompt)}${bonus ? " · +1 for speed" : ""}</p>
+  const headline = skipped
+    ? "<h1>Turn skipped</h1><p>No points awarded.</p>"
+    : `<h1>${verb} <em>${kept} of ${count}</em></h1>
+      <p>${esc(s.prompt)}${bonus ? " · +1 for speed" : ""}</p>`;
+  return `${headline}
     <div class="awards">${awards(s)
       .map(({ word, ids, kind, points }, i) => {
         const label =
@@ -214,7 +216,9 @@ function result(s, speaker, name) {
                 : kind === "split"
                   ? "Picks cancel"
                   : kind === "miss"
-                    ? "Not said"
+                    ? skipped
+                      ? "Skipped"
+                      : "Not said"
                     : "Stolen";
         return `<div class="line award ${kind}" style="--n:${i}"><div class="grow"><b>${label}</b>${s.result.groups?.some((g) => g[0] === word) ? "<span>Counted as one</span>" : ""}${ids?.length ? `<span>${ids.map(name).join(" & ")}</span>` : ""}</div>
         <div>${points ? `<b>${kind === "steal" ? name(ids[0]) : who} +${points}</b>` : ""}<span>${reason}</span></div></div>`;
@@ -312,7 +316,7 @@ export function table(s, draft, style = look, account = null) {
           : ""
       }`);
   }
-  if (!lineup.includes(me))
+  if (!lineup.includes(me) && phase !== "reveal")
     return stage(
       `<h1>You’re watching</h1><p>${name(speaker)} is up. Join the next game from the lobby.</p>${board({ ...s, phase: "watch" }, leaders, name, style)}`,
     );
@@ -323,6 +327,13 @@ export function table(s, draft, style = look, account = null) {
     if (pick !== undefined)
       return stage(`${status}${lockLine(listeners)}<h1>Pick <em>sealed.</em></h1>
       <p>Keep your pick quiet. Wait for ${name(speaker)} to start.</p>${seats}${secret}`);
+    if (draft.cover) {
+      const message =
+        draft.cover === "sending"
+          ? '<h1 role="status">Sealing your pick…</h1>'
+          : `<h1>Pick unconfirmed</h1><p>Your draft is still private.</p>${btn("reviewPick", "Review pick")}`;
+      return stage(`${status}${lockLine(listeners)}${message}${seats}`);
+    }
     return stage(`${status}${title}
       <p>What will ${name(speaker)} say? Pick in secret.</p>
       ${grid(words, "select", draft)}

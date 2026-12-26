@@ -236,14 +236,21 @@ export async function routeRequest(request, env) {
   if (url.pathname !== "/api/table")
     return new Response("Not found", { status: 404 });
   // Table hot-path: never touches D1, cookies, or auth.
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  const ipKey = "tripwire:ip:" + ip;
+  const throttled = (error = "Too many requests. Please wait.", seconds = 3) =>
+    reply({ error }, 429, { "Retry-After": String(seconds) });
+  // Invalid traffic shares one allowance, even across different room codes.
+  const invalid = async (error, status = 400) => {
+    const rate = await env.TRAFFIC.limit({ key: ipKey });
+    return rate.success ? reply({ error }, status) : throttled();
+  };
   if (
     request.method !== "POST" ||
     !allowedOrigin(request, env, url) ||
     !request.headers.get("content-type")?.startsWith("application/json")
   )
-    return reply({ error: "Invalid request." }, 400);
-  const ip = request.headers.get("CF-Connecting-IP") || "local";
-  const ipKey = "tripwire:ip:" + ip;
+    return invalid("Invalid request.");
   // A returning phone can include 1,024 numeric topic IDs on entry.
   const cmd = await readJson(request.body, 6144);
   if (
@@ -251,49 +258,22 @@ export async function routeRequest(request, env) {
     typeof cmd.key !== "string" ||
     !/^[a-f0-9-]{36}$/.test(cmd.key) ||
     typeof cmd.type !== "string"
-  ) {
-    const rate = await env.TRAFFIC.limit({ key: ipKey });
-    if (!rate.success)
-      return reply(
-        { error: "Too many requests. Please wait." },
-        429,
-        { "Retry-After": "3" },
-      );
-    return reply({ error: "Start a new session." }, 400);
+  )
+    return invalid("Start a new session.");
+  if (["create", "join"].includes(cmd.type)) {
+    const limit = await env.ENTRIES.limit({ key: ipKey });
+    if (!limit.success)
+      return throttled("Too many tries. Wait one minute.", 15);
   }
   const parsedCode = cmd.type === "create" ? null : parseRoomCode(cmd.code);
-  if (parsedCode && !parsedCode.ok) {
-    const rate = await env.TRAFFIC.limit({ key: ipKey });
-    if (!rate.success)
-      return reply(
-        { error: "Too many requests. Please wait." },
-        429,
-        { "Retry-After": "3" },
-      );
-    return reply({ error: "Check the four-character room code." }, 400);
-  }
-  // Scope normal table traffic per (IP, room) so multiple tables on shared
-  // house-party Wi-Fi NAT never starve one another, while keeping entries and
-  // invalid/unauthenticated requests bounded per IP.
+  if (parsedCode && !parsedCode.ok)
+    return invalid("Check the four-character room code.");
+  // A busy table must not starve another table on the same Wi-Fi.
   const trafficKey = parsedCode
     ? `tripwire:room:${ip}:${parsedCode.value}`
     : ipKey;
   const rate = await env.TRAFFIC.limit({ key: trafficKey });
-  if (!rate.success)
-    return reply(
-      { error: "Too many requests. Please wait." },
-      429,
-      { "Retry-After": "3" },
-    );
-  if (["create", "join"].includes(cmd.type)) {
-    const limit = await env.ENTRIES.limit({ key: ipKey });
-    if (!limit.success)
-      return reply(
-        { error: "Too many tries. Wait one minute." },
-        429,
-        { "Retry-After": "15" },
-      );
-  }
+  if (!rate.success) return throttled();
   const key = cmd.key;
   delete cmd.key;
   for (let i = 0; i < 5; i++) {
@@ -304,19 +284,9 @@ export async function routeRequest(request, env) {
     const table = env.ROOMS.getByName(code.value);
     const result = await table.play(code.value, key, cmd);
     if (!result.collision) {
-      if (
-        parsedCode &&
-        (result.error === "Join this room again." ||
-          result.error === "No open table with that code.")
-      ) {
-        const probe = await env.TRAFFIC.limit({ key: ipKey });
-        if (!probe.success)
-          return reply(
-            { error: "Too many requests. Please wait." },
-            429,
-            { "Retry-After": "3" },
-          );
-      }
+      // Creates already paid the IP cost above. Include rejected actions
+      // as well as unknown seats and rooms, independent of the error wording.
+      if (parsedCode && result.error) return invalid(result.error, 409);
       return reply(result, result.error ? 409 : 200);
     }
   }

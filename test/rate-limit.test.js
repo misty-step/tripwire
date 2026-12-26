@@ -75,7 +75,7 @@ function createRateLimitedSite({ trafficLimit = 100, entryLimit = 60 } = {}) {
     );
   }
 
-  return { postTable, trafficCounts, entryCounts };
+  return { env, postTable, trafficCounts, entryCounts };
 }
 
 test("wrangler.jsonc configures generous house-party TRAFFIC and ENTRIES budgets", () => {
@@ -157,4 +157,33 @@ test("rate limit returns Retry-After and bounds unknown-room probing per IP", as
   }
   assert.deepEqual(statuses, [409, 409, 409, 429]);
   assert.equal(retryAfter, "3");
+});
+
+test("invalid envelopes and rejected actions share the IP limit across rooms", async () => {
+  const { env, postTable } = createRateLimitedSite({ trafficLimit: 3 });
+  const ip = "203.0.113.42";
+  const key = crypto.randomUUID();
+  const created = await postTable({ key, type: "create", name: "Ash" });
+  const { room } = await created.json();
+  const badMethod = await routeRequest(
+    new Request(ORIGIN + "/api/table", { headers: { "cf-connecting-ip": ip } }),
+    env,
+  );
+  assert.equal(badMethod.status, 400);
+  const rejected = await postTable({ key, code: room.code, type: "unknown" });
+  assert.equal(rejected.status, 409);
+  const limited = await postTable({ key, code: "!", type: "sync" });
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "3");
+  const poll = await postTable({ key, code: room.code, type: "sync" });
+  assert.equal(poll.status, 200);
+});
+
+test("bad join codes count toward the same entry allowance as valid ones", async () => {
+  const { postTable } = createRateLimitedSite({ entryLimit: 1 });
+  const key = crypto.randomUUID();
+  assert.equal((await postTable({ key, type: "join", code: "!" })).status, 400);
+  const limited = await postTable({ key, type: "join", code: "ABCD" });
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get("retry-after")) > 0);
 });

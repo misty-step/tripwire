@@ -38,6 +38,7 @@ import {
   share,
   installation,
   recentSeat,
+  savedSeat,
   rememberSeat,
   forgetSeat,
   screenAwake,
@@ -165,6 +166,7 @@ function bindAccountForms() {
     };
   }
 }
+let accountRoom;
 function renderAccount(animate = false) {
   const activeInput =
     document.activeElement &&
@@ -177,10 +179,11 @@ function renderAccount(animate = false) {
           end: document.activeElement.selectionEnd,
         }
       : null;
+  accountRoom = recentSeat();
   const html = accountView(
     account.state,
     {
-      recentRoom: recentSeat() || "",
+      recentRoom: accountRoom,
       offline,
       passkeysOk: passkeysSupported(),
     },
@@ -214,8 +217,9 @@ function openAccount() {
     practice.stop();
     practice = undefined;
   }
+  clearTimeout(timer);
+  key = undefined;
   if (state) {
-    clearTimeout(timer);
     cancelAnimationFrame(frame);
     state = undefined;
     signature = "";
@@ -272,7 +276,6 @@ account.subscribe(() => {
     main.innerHTML = table(state, draft, look, account.state);
   }
 });
-$("#account").onclick = () => openAccount();
 theme.subscribe(toolbar);
 $("#settings").onclick = () => {
   const { user, handle } = account.state;
@@ -358,7 +361,8 @@ function hostControls() {
 function updateWakeLock() {
   awake(!!state && !["final", "lobby"].includes(state.phase));
 }
-let offline = false;
+let offline = false,
+  seatTimer;
 function connectivity() {
   document.body.classList.toggle("offline", offline);
   const banner = $("#connection");
@@ -373,13 +377,22 @@ function connectivity() {
           : "Offline · Rooms need a connection") +
         ` <a href="${gameURL(look, "practice")}">Practice</a>`;
   }
+  clearTimeout(seatTimer);
   const resume = $(".resume");
+  const onAccount = document.body.dataset.view === "account";
+  if (!resume && !onAccount) return;
+  const seat = savedSeat();
+  const code = seat?.code;
+  if (seat) seatTimer = setTimeout(connectivity, seat.until - Date.now());
+  if (onAccount && code !== accountRoom) renderAccount();
   if (resume) {
-    const code = recentSeat();
     resume.hidden = !code || offline;
     if (code) {
       resume.href = gameURL(look, "room=" + code);
       resume.textContent = "Return to room " + code;
+    } else {
+      resume.removeAttribute("href");
+      resume.textContent = "";
     }
   }
 }
@@ -484,9 +497,14 @@ function showEntry(join, code = "") {
 }
 
 function schedule() {
-  // A failed first restore has its own retry and no state yet.
-  if (!state || practice || pending) return;
+  if (practice || pending) return;
   clearTimeout(timer);
+  // A throttled first restore has a key but no room projection yet.
+  if (!state) {
+    if (key && initialCode && !$("#entry"))
+      timer = setTimeout(sync, rateBackoff || 2000);
+    return;
+  }
   const judgingExtra =
     state.phase === "judge" &&
     state.host === state.me &&
@@ -526,6 +544,8 @@ async function act(type, fields = {}) {
   pending = true;
   clearTimeout(timer);
   main.setAttribute("aria-busy", "true");
+  // Cover the choice before waiting for an in-flight poll or the server.
+  if (type === "pick") coverPick("sending");
   try {
     await syncing;
     if (
@@ -536,10 +556,25 @@ async function act(type, fields = {}) {
   } finally {
     pending = false;
     main.removeAttribute("aria-busy");
+    if (
+      type === "pick" &&
+      state?.phase === "predict" &&
+      state.pick === undefined &&
+      draft.cover === "sending"
+    )
+      coverPick("unconfirmed");
     schedule();
   }
 }
+function coverPick(status) {
+  draft.cover = status;
+  main.classList.remove("enter");
+  main.innerHTML = table(state, draft, look, account.state);
+  main.focus({ preventScroll: true });
+  scrollTo(0, 0);
+}
 async function send(type, fields = {}) {
+  const sentKey = key;
   const code = state?.code || initialCode;
   let received;
   try {
@@ -560,6 +595,8 @@ async function send(type, fields = {}) {
       signal: AbortSignal.timeout(8500),
     });
     const { room, error } = await res.json().catch(() => ({}));
+    // Opening Account detaches from the table even if a poll is in flight.
+    if (key !== sentKey) return;
     if (offline) {
       offline = false;
       connectivity();
@@ -581,7 +618,7 @@ async function send(type, fields = {}) {
         say(error || "Too many requests. Please wait.");
       return;
     }
-    rateBackoff = 0;
+    if (res.ok) rateBackoff = 0;
     if (error) {
       if (type === "sync" && res.status === 409) {
         key = undefined;
@@ -619,6 +656,7 @@ async function send(type, fields = {}) {
     }
     received = room;
   } catch {
+    if (key !== sentKey) return;
     if (state) {
       if (!offline) {
         offline = true;
@@ -626,7 +664,6 @@ async function send(type, fields = {}) {
       }
     } else if (type === "sync") {
       say("Reconnecting to your room…");
-      timer = setTimeout(sync, 2000);
     } else
       say(
         offline
@@ -757,7 +794,7 @@ function accept(room) {
     if (room.phase === "predict") cue("wake");
   }
   cancelAnimationFrame(frame);
-  if (room.phase === "talk") tick();
+  if (room.phase === "talk" && room.lineup.includes(room.me)) tick();
 }
 
 function tick() {
@@ -1066,6 +1103,7 @@ document.addEventListener("click", (e) => {
     cue("lift");
     return;
   }
+  if (action === "reviewPick") return coverPick(null);
   if (action === "select") {
     draft.pick = i;
     draft.text = "";
@@ -1169,6 +1207,6 @@ else if (code(look) === "blurt") {
   go("home", home(poster()));
   const watch = $(".marquee");
   watch.onclick = () => showTrailer(watch, true);
-  if (params.has("trailer")) showTrailer(watch, false);
+  if (params.has("trailer") && !recentSeat()) showTrailer(watch, false);
 } else go("home", home());
 if (!navigator.onLine || navigator.serviceWorker?.controller) checkSignal();
