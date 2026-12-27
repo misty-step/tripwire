@@ -23,3 +23,15 @@
 5. **Judging never waits for AI.** Show only the judging host the suggested synonyms. Keep built-in matches and manual grouping available even if the model fails or the budget runs out. Send only the topic and unlabeled options for comparison. Limit each turn to one batch of up to 32 comparisons and all tables together to 8,000 per UTC month.
 
    A late suggestion can still arrive after a five-second Rush. Merge new pairs once, only during speech or judging for the same game, turn and deadline. Keep the current host, existing suggestions, marks and groups intact. Ignore results after scoring, a change of turn or room expiry.
+
+## The stakes
+
+- Show the topic to listeners first. They each tap a suggestion or write a prediction, can change their mind, then seal it. A sealed phone can go face up. The speaker sees progress but no clues. Make the handoff unmistakable.
+- Give the speaker a real choice before they see the topic. Take eight seconds or risk five for an extra point if they get three. Say three different answers, fast. The most obvious answer might be safer if two friends picked it.
+- Let the host tap what everyone heard, with equal credit for valid answers outside the list. Uncover the picks together. Trace each answer to its owner, explain collisions, show the running score and name the next speaker. Share ties. Start again with the people still here.
+
+## Same answer
+
+> If I write “sneakers” and somebody else picks “shoes,” the host should be able to say those count as the same thing, right?
+
+Let the host count different expressions as one spoken answer, even when the suggestions miss a local phrase or an inside joke. Offer likely matches quickly and cheaply. A suggestion is always optional. Keep judging usable immediately, protect private picks and let the table settle the call.

@@ -1,0 +1,8 @@
+trigger = "release"
+action = """
+Run node --test test/rate-limit.test.js to poll two eight-seat rooms
+from one IP and probe unknown codes. In a browser force a 429 during
+restore, then allow sync again.
+"""
+fence = "Use local tables, disposable seats and a synthetic 429. Keep traffic off live rooms."
+proof = "For rooms/4 show separate limits, Retry-After, poll intervals through recovery and the same restored seat. Omit keys."

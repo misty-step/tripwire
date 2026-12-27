@@ -1,6 +1,6 @@
 // Refresh with node test/offline.test.js --refresh after changing the shell.
 const prefix = "tripwire-shell-";
-const revision = "a327573dc8a6ba2d";
+const revision = "998256ace465b679";
 const cacheName = prefix + revision;
 const shell = [
   "/",
@@ -64,7 +64,7 @@ self.addEventListener("install", (event) => {
           (path) =>
             new Request(path, {
               credentials: "omit",
-              cache: "reload",
+              cache: path.startsWith("/assets/") ? "default" : "reload",
               redirect: "error",
             }),
         ),
@@ -91,7 +91,8 @@ const offlineStarts = new Set();
 async function networkFirst(event, path) {
   const { request, clientId, resultingClientId } = event;
   const snapshot = () => caches.match(path, { cacheName });
-  if (path !== "/" && offlineStarts.has(clientId)) {
+  // A lazy chunk can outlive its deployment in an open room.
+  if (path.startsWith("/assets/") || (path !== "/" && offlineStarts.has(clientId))) {
     const asset = await snapshot();
     if (asset) return asset;
   }

@@ -1,0 +1,9 @@
+trigger = "promise"
+action = """
+Read the merged Tripwire intent diff and the affected promises at that revision.
+Compare the game, headless contract and mapped visitor walks to the change.
+Repair confirmed gaps. For design-only changes check the Blurt contract and
+saved edition links. Leave a matching product alone.
+"""
+fence = "Keep intent intact and join any existing repair for the same change. Preserve live seats, private views, deal order, routes and tests. Use only disposable local tables and stub services."
+proof = "Identify the revision and changed IDs or design path. Show the relevant visitor replay, full suite and any remaining gaps. For visual changes include Chrome at 1440 and 390 px."

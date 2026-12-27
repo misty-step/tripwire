@@ -23,3 +23,27 @@ Honor cutouts, the Home indicator, landscape and small screens. Keep the timer, 
 ## The cover in motion
 
 Give the launch film a starring role on the Blurt cover. Make the invitation to watch unmistakable even with sound and motion off. Show what gets said, who saw it coming and where the point goes. Keep room actions within thumb reach, give the film the whole stage on demand and hand the table straight back to the players afterward. Use the portrait edit on an upright phone and the wide edit on a wide screen.
+
+## Changing the art direction
+
+Keep the [phone experience](../mobile.md), [rules](../rules.md), [rooms](../rooms.md) and [playground](../editions.md) stable. An edition supplies art, logo, players, background, color and clock. Change those parts together or mix them by link. Keep the same seat indices, actions, accessible names, scoring and public URLs across editions. Blurt remains the default.
+
+Open the Marmalade original [Honkish](https://benji.org/honkish) with `overmind look ref-honkish-table-suspense-countdown-border-and-slot-match`. Borrow the draining perimeter to make the remaining time visible from across the table. Keep the number readable in the middle and hold at “Time!” even with motion reduced. Leave the long slot spin out of repeated reveals.
+
+Compare the [live cast](https://tripwire.mistystep.io/?cast) with the 320 px interruption study (`overmind look thing-06havhq8kl01d8ll`). The mouth is still identifiable when a pick is hidden. Retain the same visual weight for pending and unconfirmed picks so neither looks like a successful lock.
+
+## Original direction
+
+> Reimagine Tripwire from the ground up and build the result. Rethink how the game actually plays, the whole UI and UX, Manaburn art direction, and sound design. Give it a distinctive Misty Step identity. Make each interaction intentional, tactile and delightful, right down to pressing a button. Play through the tension between a speaker racing the clock and friends making private predictions. Make the handoffs, scoring and reveals instantly understandable around a real table.
+
+## A visual identity for this game
+
+> Give me a sort of design playground of a bunch of different ways that we could apply Manaburn, or use Manaburn as inspiration for some kind of aesthetic that feels native to Tripwire, that really feels like it expresses this game.
+
+> Blurt is the best one for sure, and we should basically use Blurt for everything.
+>
+> The mouth yelling, having a good time, that’s like the logo. That’s the primary thing.
+>
+> A wide range of expressiveness, a bunch of different characters and personalities that are all actually, when you get down to it, just mouths.
+
+Blurt is the public identity of Tripwire. Give every seat a memorable mouth from the same comic. Carry that character from the lobby through the last reveal. Keep the game, rules and settings up front, with a small Misty Step credit in the footer. Preserve the design playground and existing shared designs as an optional archive. Keep the rest of the studio’s games unchanged.

@@ -1,0 +1,8 @@
+trigger = "release"
+action = """
+Run node --test test/offline.test.js. In a fresh Chrome profile wait for
+service worker activation, disconnect and reopen an invitation. Finish both
+practice turns. Try a multiplayer action offline, then reconnect.
+"""
+fence = "Use a local release build with synthetic seats. Keep cache inspection to public paths and never record credentials."
+proof = "For mobile/3 show the shell revision, cached paths, offline score and confirmation that only the server can commit a multiplayer action."

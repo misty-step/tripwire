@@ -14,6 +14,18 @@
 
 5. **Hear the first tap or play quietly.** If the browser is still starting audio, play the latest pending cue or mouth sound once when audio resumes. Drop it if it is over 600 milliseconds old, the page is hidden at playback or the player muted it. Remember mute across visits. Give every cue a visual equivalent, keep picks acoustically identical and let the speaker hear the countdown.
 
-6. **Recognize your seat at a glance.** Follow the [Blurt art direction](../DESIGN.md) from the Home Screen icon to the standings. Keep eight distinct mouths recognizable without color and each player’s mouth stable across handoffs. Use Manaburn’s local type, controls, themes and springs. Keep the playground and shared designs available separately.
+6. **Recognize your seat at a glance.** Follow the [Blurt art direction](design/contract.md) from the Home Screen icon to the standings. Keep eight distinct mouths recognizable without color and each player’s mouth stable across handoffs. Use Manaburn’s local type, controls, themes and springs. Keep the playground and shared designs available separately.
 
    At 320 and 390 pixels, in landscape and on wide screens, keep long answers readable and the timer and main actions in reach. Respect system themes and reduced motion.
+
+## One thumb, one phone
+
+> optimize this for mobile. share sheets and pwa and favicon and logo for when it's saved to an ios home screen etc
+
+Make Tripwire feel at home beside other games on a phone. Share a room through the phone’s share sheet, with a copyable invitation wherever sharing is unavailable. Keep private picks and seat credentials out of shares and caches. A Home Screen launch opens the game with a recognizable Blurt icon and a way back to a current seat. Let people rehearse even without a signal. Multiplayer still needs a connection.
+
+## Launch
+
+> awesome. take another pass at the public/marketing site to incorporate this video effectively
+
+Let someone who just heard about Tripwire see the joke in thirty seconds and bring friends straight to a game. People who already have a room should be able to sit down as quickly as ever.

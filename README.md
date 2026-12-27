@@ -2,7 +2,7 @@
 
 [Play with friends](https://tripwire.mistystep.io) or [try both roles](https://tripwire.mistystep.io/?practice). Four to eight people play in one room, one phone each. No account required. No voice capture.
 
-Read how to [set up a room](intent/rooms.md), [play and score](intent/rules.md) and [play on a phone](intent/mobile.md). The [full set of promises](intent/) includes optional accounts, privacy and terms. [Who plays](people.md) connects each promise to a player or a check. See the [product brief](PRODUCT.md) and [art direction](DESIGN.md) for the choices behind the game.
+Read how to [set up a room](intent/rooms.md), [play and score](intent/rules.md) and [play on a phone](intent/mobile.md). The [full set of promises](intent/) includes optional accounts, privacy and terms. [Scheduled visitor walks](automations/simulacra/) map each promise to a player and an observer check. The [Blurt contract](intent/design/contract.md) records the art direction. The [release orders](automations/) cover delayed suggestions, shared Wi-Fi and offline play alongside foundations, studio-craft and game-design.
 
 ## Predictions and repeat play
 
@@ -43,6 +43,12 @@ The Worker routes a room code to a single SQLite Durable Object. [Parlor](vendor
 Clients advertise support for five-second turns. Only a new game in which everyone supports the option enables it. Existing games, deadlines, keys and scores stay valid. The order of old deck entries is persistent. Append new prompts at the end of the entire deck. Blank lines divide topic families. Check the browser history limit and Worker body bound when expanding the deck. The two-turn practice game runs locally with scripted friends and the same scoring function.
 
 [Manaburn](public/manaburn/UPSTREAM) supplies the fonts, theme, studio mark, springs and tokens. [QR Code Generator](public/qr/UPSTREAM) encodes invite links locally. Each pinned source has an adjacent license. Sound is synthesized in the browser.
+
+## Checking the release build
+
+Wrangler runs `npm run build` automatically through its custom build command. The generated `dist/` keeps the public URLs and gives the game a bundled script and stylesheet. Only paths under `/assets/<digest>/` are immutable. The page and service worker stay revalidatable. The generated offline list includes lazy QR and passkey chunks and excludes room data and film.
+
+With local Wrangler running, use `npm run test:chrome -- http://127.0.0.1:8787 /tmp/tripwire-shots` for the two practice roles, grouping, replay and exit in Chrome at 1440, 390 and 320 px. The second argument is an optional screenshot directory. Check for a single document and steady scroll. For the foundations Live Feel order use `.practice` on the verified HTTPS preview. Check the five-second trace, year-long immutable headers and conditional GETs. Record the preview revision alongside the cold and warm timings.
 
 ## Release
 
