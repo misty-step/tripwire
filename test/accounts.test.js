@@ -5,7 +5,7 @@ import { visibleEmail } from "../auth.ts";
 import { cleanGame, cleanHandle } from "../accounts.ts";
 import { newRoom, move, RuleError, check } from "../game.js";
 import { accountView, entry, table } from "../public/views.js";
-import { summarizeCompletedRoom } from "../public/account.js";
+import { createAccountStore, summarizeCompletedRoom } from "../public/account.js";
 import { createTestD1 } from "./d1.js";
 
 const ORIGIN = "https://tripwire.test";
@@ -472,4 +472,80 @@ test("account views and final-screen upgrade render cleanly without XSS or leake
   assert.doesNotMatch(signedInPage, /<Mina>|undefined|NaN|Better Auth|eyebrow/);
   assert.match(signedInPage, /Game history/);
   assert.match(signedInPage, /iPhone/);
+});
+
+test("both deletion routes preserve a passkey-only player's last key, including simultaneous removals", async (t) => {
+  const site = createTestSite();
+  t.after(() => site.db.close());
+  const phone = site.browser();
+  await phone.signIn("robin@example.com");
+  const { user } = await phone.json("/api/account");
+  // Use the fixture's active session with a passkey-only user record.
+  await site.db
+    .prepare('UPDATE "user" SET "email" = ?, "emailVerified" = 0 WHERE "id" = ?')
+    .bind("robin@passkey.invalid", user.id)
+    .run();
+  const add = (id) => site.db
+    .prepare(`INSERT INTO "passkey"
+      ("id", "publicKey", "userId", "credentialID", "counter", "deviceType", "backedUp")
+      VALUES (?1, 'fixture', ?2, ?1, 0, 'singleDevice', 0)`)
+    .bind(id, user.id)
+    .run();
+  const remove = (id) => phone.send("/api/account/passkeys/" + id, "DELETE");
+  const native = (id) => phone.send("/api/auth/passkey/delete-passkey", "POST", { id });
+  await add("first");
+  for (const route of [remove, native]) {
+    const response = await route("first");
+    assert.equal(response.status, 409);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
+  await add("extra");
+  assert.deepEqual(await (await native("extra")).json(), { status: true });
+  await add("second");
+  const pair = await Promise.all([remove("first"), remove("second")]);
+  assert.deepEqual(pair.map((r) => r.status).sort(), [200, 409]);
+  const account = await phone.json("/api/account");
+  assert.equal(account.user.passkeys.length, 1);
+  assert.equal(account.user.email, null);
+});
+
+test("account deletion cascades to sessions, passkeys, profile and completed games", async (t) => {
+  const site = createTestSite();
+  t.after(() => site.db.close());
+  const phone = site.browser();
+  await phone.signIn("test@example.com");
+  const { user } = await phone.json("/api/account/sync", "POST", {
+    handle: "Mina",
+    games: [sampleGame("game123", "PLAY", Date.now())],
+    recentTopics: [13],
+  });
+  await site.db
+    .prepare(`INSERT INTO "passkey"
+      ("id", "publicKey", "userId", "credentialID", "counter", "deviceType", "backedUp")
+      VALUES ('fixture', 'fixture', ?, 'fixture', 0, 'singleDevice', 0)`)
+    .bind(user.id)
+    .run();
+  const counts = () => Promise.all(
+    ["session", "passkey", "player_profile", "player_game"].map(async (table) =>
+      (await site.db.prepare(`SELECT count(*) AS n FROM "${table}" WHERE "userId" = ?`)
+        .bind(user.id).first()).n,
+    ),
+  );
+  assert.deepEqual(await counts(), [1, 1, 1, 1]);
+  await site.db.prepare('DELETE FROM "user" WHERE "id" = ?').bind(user.id).run();
+  assert.deepEqual(await counts(), [0, 0, 0, 0]);
+  assert.equal((await phone.json("/api/account")).user, null);
+});
+
+test("failed sign-out leaves account visible and allows retry", async (t) => {
+  const store = createAccountStore();
+  store.state.user = { id: "robin" };
+  const send = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error: "Please wait" }, { status: 429 }),
+  );
+  await assert.rejects(store.signOut, /sign out/);
+  assert.equal(store.state.user.id, "robin");
+  send.mock.mockImplementation(async () => Response.json({ ok: true }));
+  await store.signOut();
+  assert.equal(store.state.user, null);
 });

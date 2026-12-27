@@ -303,11 +303,22 @@ export async function deletePasskeyForUser(
   passkeyId: string,
   hasEmail: boolean,
 ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
-  const keys = await listPasskeys(db, userId);
-  if (!keys.some((k) => k.id === passkeyId)) {
-    return { ok: false, status: 404, error: "Passkey not found." };
-  }
-  if (!hasEmail && keys.length <= 1) {
+  // Check for a second sign-in method in the DELETE itself. Two devices
+  // removing different keys at once must never both remove the last one.
+  const result = await db
+    .prepare(
+      `DELETE FROM "passkey" WHERE "id" = ?1 AND "userId" = ?2
+       AND (?3 = 1 OR EXISTS (
+         SELECT 1 FROM "passkey" WHERE "userId" = ?2 AND "id" <> ?1
+       ))`,
+    )
+    .bind(passkeyId, userId, Number(hasEmail))
+    .run();
+  if (!result.meta.changes) {
+    const keys = await listPasskeys(db, userId);
+    if (!keys.some((k) => k.id === passkeyId)) {
+      return { ok: false, status: 404, error: "Passkey not found." };
+    }
     return {
       ok: false,
       status: 409,
@@ -315,10 +326,6 @@ export async function deletePasskeyForUser(
         "Add another passkey before removing your only sign-in method on this account.",
     };
   }
-  await db
-    .prepare('DELETE FROM "passkey" WHERE "id" = ? AND "userId" = ?')
-    .bind(passkeyId, userId)
-    .run();
   return { ok: true };
 }
 

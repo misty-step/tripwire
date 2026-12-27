@@ -286,7 +286,11 @@ export async function routeRequest(request, env) {
     ) {
       return reply({ error: "Email sign-in isn’t set up here." }, 503);
     }
-    return authFor(request, env).handler(request);
+    const response = await authFor(request, env).handler(request);
+    // Includes redirects, challenges, session lists and auth errors.
+    const privateResponse = new Response(response.body, response);
+    privateResponse.headers.set("Cache-Control", "no-store");
+    return privateResponse;
   }
   if (
     url.pathname === "/api/account" ||

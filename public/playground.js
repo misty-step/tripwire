@@ -28,6 +28,7 @@ const assets = {
   logos: "Logos",
   players: "Avatars",
   backgrounds: "Backgrounds",
+  palettes: "Palettes",
   clocks: "Clocks",
 };
 const steps = {
@@ -142,7 +143,9 @@ const group = (options, chosen, what) =>
     .join("")}</div>`;
 const bench = (style) =>
   `<div class="samples">${Array.from({ length: 8 }, (_, i) => seat(style, i)).join("")}</div>`;
+const colors = ["paper", "ink", "a", "b", "c"].map((k) => `<span style="background:var(--${k})"></span>`).join("");
 function swatch(style) {
+  if (tab === "palettes") return `<span class="swatches">${colors}</span>`;
   if (tab === "logos")
     return `<div class="specimen">${emblem(style)}${wordmark(style)}</div>`;
   if (tab === "players") return bench(style);
@@ -252,7 +255,7 @@ function inspector() {
       <span>${String(order + 1).padStart(2, "0")} / 08</span>${btn("next", glyph("next"), "bare", describe("Next design"))}</div>
     <h1>${title(selected)}</h1>
     <p>${editions[selected.art].pitch}</p>
-    <div class="swatches edition" style="${palette(selected)}">${["paper", "ink", "a", "b", "c"].map((k) => `<span style="background:var(--${k})"></span>`).join("")}</div>
+    <div class="swatches edition" style="${palette(selected)}">${colors}</div>
     <div class="tools">${btn("mix", "Mix parts", "bare", `aria-expanded="${mix}"`)}
     ${btn("shuffle", glyph("shuffle") + "Shuffle", "bare", describe("Shuffle parts"))}</div>
     ${mix ? `<div class="controls">${parts.map((k) => chooser(k, selected[k], labels[k])).join("")}${custom ? btn("reset", "Reset to " + editions[selected.art].name) : ""}</div>` : ""}

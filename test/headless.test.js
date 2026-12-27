@@ -307,6 +307,7 @@ test("headless agent plays a complete 4-player game end-to-end without Origin he
       }),
       site.env,
     );
+    assert.equal(res.headers.get("cache-control"), "no-store");
     const data = await res.json();
     if (res.status === 200) {
       assert.deepEqual(validateSchema(spec, tableOkSchema, data), []);
@@ -543,6 +544,7 @@ test("all documented /api/account and /api/auth endpoints conform to live OpenAP
   }
 
   const checkResponse = async (pathTemplate, method, res) => {
+    assert.equal(res.headers.get("cache-control"), "no-store", pathTemplate);
     const op = spec.paths[pathTemplate][method.toLowerCase()];
     const respSpec = op.responses[String(res.status)];
     assert.ok(
@@ -600,6 +602,10 @@ test("all documented /api/account and /api/auth endpoints conform to live OpenAP
   const verified = await req(link.slice(ORIGIN.length));
   assert.equal(verified.status, 302);
   await checkResponse("/api/auth/magic-link/verify", "GET", verified);
+
+  const missingOrigin = await req("/api/auth/update-user", "POST", { name: "Test" }, { origin: "" });
+  assert.equal(missingOrigin.status, 403);
+  await checkResponse("/api/auth/update-user", "POST", missingOrigin);
 
   // Signed-in session, account, profile, sync, passkeys & sessions endpoints
   const liveSession = await checkResponse(
@@ -871,4 +877,36 @@ test("OpenAPI and /llms.txt match browser create/sync payloads, 36-char write-in
       `${baseOrigin} magic-link verify Set-Cookie ${JSON.stringify(sessionCookieNames)} must include ${expectedSession}`,
     );
   }
+});
+
+test("non-redirect email verification and throttling match the private auth contract", async (t) => {
+  const { env, db, inbox } = createLiveEnv();
+  t.after(() => db.close());
+  const spec = await (await routeRequest(new Request(ORIGIN + "/openapi.json"), env)).json();
+  const sendPath = "/api/auth/sign-in/magic-link";
+  const verifyPath = "/api/auth/magic-link/verify";
+  const headers = { origin: ORIGIN, "content-type": "application/json", "cf-connecting-ip": "198.51.100.27" };
+  const send = () => routeRequest(new Request(ORIGIN + sendPath, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ email: "rory@example.com" }),
+  }), env);
+  assert.equal((await send()).status, 200);
+  const link = new URL(inbox.at(-1).text.match(/https:\/\/\S+/)[0]);
+  link.searchParams.delete("callbackURL");
+  const verified = await routeRequest(new Request(link, { headers }), env);
+  assert.equal(verified.status, 200);
+  assert.equal(verified.headers.get("cache-control"), "no-store");
+  const data = await verified.json();
+  const schema = spec.paths[verifyPath].get.responses[200].content["application/json"].schema;
+  assert.deepEqual(validateSchema(spec, schema, data), []);
+  assert.ok(data.token === data.session.token);
+  for (let i = 0; i < 2; i++) assert.equal((await send()).status, 200);
+  const limited = await send();
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("cache-control"), "no-store");
+  assert.ok(Number(limited.headers.get("X-Retry-After")) > 0);
+  const response = spec.paths[sendPath].post.responses[429];
+  assert.ok(response.headers["X-Retry-After"]);
+  assert.deepEqual(validateSchema(spec, response.content["application/json"].schema, await limited.json()), []);
 });

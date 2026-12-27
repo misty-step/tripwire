@@ -1,6 +1,8 @@
 // Optional passwordless sign-in on self-hosted MIT Better Auth over D1:
 // one-time email sign-in links via Cloudflare Email Sending and device passkeys.
 // Kept completely off Durable Object turn hot-paths.
+import { APIError, createAuthEndpoint } from "better-auth/api";
+import { deletePasskeyForUser } from "./accounts.ts";
 import { betterAuth } from "better-auth";
 import { magicLink } from "better-auth/plugins";
 import { passkey } from "@better-auth/passkey";
@@ -81,6 +83,51 @@ export function createAuth(
   mail: MailSender = sendViaCloudflare(env),
 ) {
   const trustedOrigins = origin === arrives ? [origin] : [origin, arrives];
+  const passkeys = passkey({
+    rpID: new URL(origin).hostname,
+    rpName: "Tripwire",
+    origin: trustedOrigins.length === 1 ? origin : trustedOrigins,
+    registration: {
+      // A guest can create an account with just a device passkey.
+      // The user row is created only after WebAuthn verification succeeds.
+      requireSession: false,
+      resolveUser: () => ({
+        id: FRESH_PASSKEY_PREFIX + crypto.randomUUID(),
+        name: "Tripwire player",
+      }),
+      afterVerification: async ({ ctx, user }) => {
+        if (!user.id.startsWith(FRESH_PASSKEY_PREFIX)) return;
+        const created = await ctx.context.internalAdapter.createUser(
+          {
+            name: "",
+            email: crypto.randomUUID() + PASSKEY_PLACEHOLDER_DOMAIN,
+            emailVerified: false,
+          },
+          { method: "passkey" },
+        );
+        return { userId: created.id };
+      },
+    },
+  });
+  // Retain Better Auth's body validation, session and ownership middleware,
+  // origin checks and rate limits on its native passkey route.
+  const remove = passkeys.endpoints.deletePasskey;
+  const guardedDelete = createAuthEndpoint(remove.path, remove.options, async (ctx) => {
+    const { user } = ctx.context.session;
+    const outcome = await deletePasskeyForUser(
+      env.DB!,
+      user.id,
+      ctx.body.id,
+      Boolean(visibleEmail(user.email)),
+    );
+    if (!outcome.ok) {
+      throw new APIError(outcome.status === 409 ? "CONFLICT" : "NOT_FOUND", {
+        message: outcome.error,
+      });
+    }
+    return ctx.json({ status: true });
+  });
+
   return betterAuth({
     database: env.DB!,
     secret: env.BETTER_AUTH_SECRET,
@@ -106,32 +153,10 @@ export function createAuth(
         rateLimit: { window: 60, max: 3 },
         sendMagicLink: ({ email, url }) => mail(email, url).then(() => {}),
       }),
-      passkey({
-        rpID: new URL(origin).hostname,
-        rpName: "Tripwire",
-        origin: trustedOrigins.length === 1 ? origin : trustedOrigins,
-        registration: {
-          // A guest can create an account with just a device passkey.
-          // The user row is created only after WebAuthn verification succeeds.
-          requireSession: false,
-          resolveUser: () => ({
-            id: FRESH_PASSKEY_PREFIX + crypto.randomUUID(),
-            name: "Tripwire player",
-          }),
-          afterVerification: async ({ ctx, user }) => {
-            if (!user.id.startsWith(FRESH_PASSKEY_PREFIX)) return;
-            const created = await ctx.context.internalAdapter.createUser(
-              {
-                name: "",
-                email: crypto.randomUUID() + PASSKEY_PLACEHOLDER_DOMAIN,
-                emailVerified: false,
-              },
-              { method: "passkey" },
-            );
-            return { userId: created.id };
-          },
-        },
-      }),
+      {
+        ...passkeys,
+        endpoints: { ...passkeys.endpoints, deletePasskey: guardedDelete },
+      },
     ],
   });
 }

@@ -26,12 +26,19 @@ export function buildLlmsTxt({
 ## Authentication & Privacy Model
 
 - **Live Table (\`POST /api/table\`):** Guest-first, no cookies, no login. Each player generates a 36-character lowercase UUIDv4 \`key\` (matching \`^[a-f0-9-]{36}$\`) and sends it in every JSON command body.
-  - Non-browser HTTP clients may omit the \`Origin\` header; if \`Origin\` is sent, it must match \`${base}\`.
+  - Non-browser HTTP clients may omit the \`Origin\` header; if \`Origin\` is sent, it must match the public or arrival origin.
   - Every response is privacy-filtered to the caller's seat: the active speaker never receives \`prompt\` or \`words\` during \`predict\`/\`ready\`, and listeners never see other seats' picks until \`reveal\`.
   - Mutations after \`create\`/\`join\`/\`sync\` require optimistic concurrency fields: \`cycle\`, \`turn\`, and \`phase\`.
-  - Rooms expire after 4 hours. Rate limits are isolated per IP+room for normal traffic and per IP for entries/invalid probes; HTTP \`429\` responses include \`Retry-After\`.
+  - Rooms expire 4 hours after creation. Maximum JSON body 6144 bytes. Per minute, allow 60 create/join attempts per IP and 2400 requests per IP and room. Creates and invalid requests share a separate 2400 per IP per minute. HTTP \`429\` responses include \`Retry-After\`.
 - **Optional Accounts (\`/api/account*\`, \`/api/auth/*\`):** Passwordless email magic links and WebAuthn passkeys using Better Auth cookies: session cookie \`${sessionCookieName}\` (\`__Secure-better-auth.session_token\` on HTTPS, \`better-auth.session_token\` on local HTTP) and WebAuthn challenge cookie \`${passkeyCookieName}\` (\`__Secure-better-auth.better-auth-passkey\` on HTTPS, \`better-auth.better-auth-passkey\` on local HTTP).
-  - Mutations under \`/api/account/*\` require \`Origin: ${base}\` and a valid session cookie (except \`POST /api/account/sign-out\`, which is idempotent).
+  - Account writes require \`Origin: ${base}\` (or the arrival origin), even on sign-out. Include the session cookie except for idempotent sign-out. Writes share 2400 requests per IP per minute.
+  - For Better Auth POSTs with cookies (including a challenge), send the same trusted Origin. Better Auth also accepts a trusted Referer if Origin is absent. Use relative or trusted callback URLs. Rate limits per IP per path are 100 requests per 10 seconds, except magic-link send and verification, each 3 per 60 seconds. Keep the cookie jar between steps.
+  - Never share seat keys, sessions, challenge cookies or private views. Table, account and auth responses use Cache-Control: no-store.
+
+## Handling errors
+
+- Table and account errors return JSON \`{ "error": "..." }\`. Expect 400 for malformed or oversized input or a rejected Origin, 401 for a missing account session, 404 for a missing key, 409 for a rejected move or last-passkey removal, 429 for throttling, and 503 for unavailable accounts or room allocation failure. On a stale move, sync first and check the new phase before acting.
+- Better Auth errors generally return \`message\` and sometimes \`code\`. Check for 400 on invalid input, 401 without a valid session or assertion, 403 on origin or callback rejection, 404 for an unknown passkey, 409 for the last key and 429 with \`X-Retry-After\` in seconds. Disabled sign-in or email returns 503 with \`error\`.
 
 ## End-to-End Agent Game Loop (\`POST /api/table\`)
 
@@ -115,6 +122,8 @@ curl -s -X POST ${base}/api/table \\
   -H 'Content-Type: application/json' \\
   -d "{\\"key\\":\\"$HOST_KEY\\",\\"type\\":\\"next\\",\\"code\\":\\"ABCD\\",\\"cycle\\":1,\\"turn\\":0,\\"phase\\":\\"reveal\\",\\"version\\":2}"
 \`\`\`
+To check scores, give the speaker one point per valid answer plus the Rush bonus. For each marked answer with exactly one correct listener, transfer one point from the speaker to that listener. Multiple correct listeners for one answer leave that point with the speaker. Use the seat-indexed result.delta to check each change.
+
 After the final speaker in \`lineup\`, \`phase\` becomes \`"final"\`. From \`"final"\`, the host can send \`type: "start"\` for a rematch or \`type: "reset"\` to return to \`"lobby"\`.
 
 Other table commands:
@@ -135,32 +144,33 @@ Other table commands:
 - \`POST /api/table\` — Execute any of the 13 table commands (\`create\`, \`join\`, \`sync\`, \`leave\`, \`remove\`, \`reset\`, \`start\`, \`pick\`, \`close\`, \`speak\`, \`skip\`, \`score\`, \`next\`).
 
 ### Optional Player Account (Cookie Session + Same-Origin \`Origin\` on Mutations)
-- \`GET /api/account\` — Read sign-in status, authenticated user, profile, completed games, and stats.
-- \`POST /api/account/sync\` — Merge guest handle, recent topics, and up to 100 completed games.
-- \`PATCH /api/account/profile\` — Update display handle (1–24 chars).
-- \`DELETE /api/account/passkeys/{id}\` — Remove a passkey (409 guard prevents removing the sole sign-in method on a passkey-only account).
-- \`POST /api/account/sign-out\` — Revoke session and clear session cookie.
+- \`GET /api/account\` — Returns signIn, user, profile, games and stats. Guests get null user, profile and stats and an empty games array. Signed-in totals cover the latest 100 summaries. Passkey-only players have null email here and a placeholder in raw auth data.
+- \`POST /api/account/sync\` — Send handle, recentTopics (newest first) and up to 100 completed games as JSON (131072 bytes maximum). Returns ok, user, profile, games, stats, adoptedHandle and addedGames. Invalid summaries are skipped. Omit private picks.
+- \`PATCH /api/account/profile\` — Send JSON with handle (1–24 chars, 1024 bytes maximum per request). Returns ok and profile.
+- \`DELETE /api/account/passkeys/{id}\` — Returns ok and remaining passkeys. The only key of a passkey-only account is protected (409).
+- \`POST /api/account/sign-out\` — Revoke session and clear session cookie. Returns ok.
 
 ### Optional Passwordless Auth (Better Auth)
 - \`GET /api/auth/ok\` — Auth subsystem health probe.
 - \`GET /api/auth/get-session\` — Raw Better Auth session + user or \`null\`.
-- \`POST /api/auth/sign-out\` — Revoke session via Better Auth.
-- \`POST /api/auth/sign-in/magic-link\` — Send one-time 10-minute email sign-in link (3/60s IP limit).
-- \`GET /api/auth/magic-link/verify\` — Verify \`?token=...\` magic link and issue session cookie.
-- \`GET /api/auth/passkey/generate-register-options\` — Create WebAuthn registration options and set the \`${passkeyCookieName}\` challenge cookie.
-- \`POST /api/auth/passkey/verify-registration\` — Verify WebAuthn registration attestation against \`${passkeyCookieName}\`.
-- \`GET /api/auth/passkey/generate-authenticate-options\` — Create WebAuthn authentication options and set the \`${passkeyCookieName}\` challenge cookie.
-- \`POST /api/auth/passkey/verify-authentication\` — Verify WebAuthn sign-in assertion and issue session cookie.
+- \`POST /api/auth/sign-out\` — Revoke session via Better Auth. Returns success.
+- \`POST /api/auth/sign-in/magic-link\` — Send email and optional callbackURL. Returns status. Link works once for 10 minutes.
+- \`GET /api/auth/magic-link/verify\` — Verify \`?token=...\` magic link and issue session cookie. Redirects (302) with callbackURL, otherwise returns token, session and user. Invalid links redirect with an error.
+- \`GET /api/auth/passkey/generate-register-options\` — Create WebAuthn registration options and set the \`${passkeyCookieName}\` challenge cookie (300 seconds).
+- \`POST /api/auth/passkey/verify-registration\` — Send the WebAuthn attestation in response, with optional name. Returns a passkey record. Set createSession to true for guest signup to also receive session, user and a session cookie. Keep \`${passkeyCookieName}\`.
+- \`GET /api/auth/passkey/generate-authenticate-options\` — Create WebAuthn authentication options and set the \`${passkeyCookieName}\` challenge cookie (300 seconds).
+- \`POST /api/auth/passkey/verify-authentication\` — Send the WebAuthn assertion in response. Returns session and user and sets the session cookie.
 - \`GET /api/auth/passkey/list-user-passkeys\` — List user passkeys.
-- \`POST /api/auth/passkey/delete-passkey\` — Delete passkey via Better Auth.
-- \`POST /api/auth/passkey/update-passkey\` — Rename passkey via Better Auth.
-- \`POST /api/auth/update-user\` — Update Better Auth user fields.
-- \`GET /api/auth/list-sessions\` — List active user sessions.
-- \`POST /api/auth/revoke-session\` — Revoke one session by token.
-- \`POST /api/auth/revoke-sessions\` — Revoke all user sessions.
-- \`POST /api/auth/revoke-other-sessions\` — Revoke all other user sessions.
+- \`POST /api/auth/passkey/delete-passkey\` — Send id. Returns status or 409 for a passkey-only player’s last key.
+- \`POST /api/auth/passkey/update-passkey\` — Send id and name. Returns the updated passkey under passkey.
+- \`POST /api/auth/update-user\` — Update name or image. Returns status.
+- \`GET /api/auth/list-sessions\` — Returns an array of active sessions.
+- \`POST /api/auth/revoke-session\` — Revoke one session by token. Returns status.
+- \`POST /api/auth/revoke-sessions\` — Revoke all user sessions. Returns status.
+- \`POST /api/auth/revoke-other-sessions\` — Revoke all other user sessions. Returns status.
 
 ### Media
+GET returns 200 for a complete film, 206 with Content-Range for a single byte range or 416 with bytes */size for an unsatisfiable range. HEAD returns headers only.
 - \`GET /film/tall.mp4\` (\`HEAD\` supported) — 30s vertical trailer MP4 with HTTP byte-range support.
 - \`GET /film/wide.mp4\` (\`HEAD\` supported) — 30s landscape trailer MP4 with HTTP byte-range support.
 `;
