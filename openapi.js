@@ -17,7 +17,7 @@ const originHeaderParam = {
   in: "header",
   required: true,
   description:
-    "Same-origin CSRF protection header matching the server origin (e.g. https://tripwire.mistystep.io).",
+    "Required even for sign-out. Must match the public or arrival origin.",
   schema: { type: "string", format: "uri" },
 };
 
@@ -26,8 +26,14 @@ const optionalOriginHeaderParam = {
   in: "header",
   required: false,
   description:
-    "Optional for non-browser HTTP clients. When supplied by a browser, it must match the server origin.",
+    "Optional for non-browser HTTP clients. When supplied, it must match the public or arrival origin.",
   schema: { type: "string", format: "uri" },
+};
+
+const authOriginHeaderParam = {
+  ...optionalOriginHeaderParam,
+  description:
+    "With cookies, supply a trusted Origin (public or arrival origin). Better Auth also accepts a trusted Referer when Origin is absent. Callback URLs must be relative or trusted.",
 };
 
 const rangeHeaderParam = {
@@ -191,7 +197,7 @@ export function buildOpenApiSpec({
           { url: PRODUCTION_ORIGIN, description: "Production Tripwire server" },
         ];
 
-  return {
+  const spec = {
     openapi: "3.1.0",
     info: {
       title: "Tripwire API",
@@ -337,7 +343,7 @@ export function buildOpenApiSpec({
           operationId: "sendTableCommand",
           summary: "Execute a live table action or sync seat state",
           description:
-            "Unified authoritative Durable Object command endpoint for creating/joining a room, polling seat state, locking secret predictions, running the 8s/5s speaker clock, judging answers (with optional synonym grouping), advancing turns, and leaving or resetting the table. Uses a per-seat UUID `key` in the JSON body; never reads cookies or D1. Rate limits are isolated per IP+room for normal play and per IP for entries/invalid probes.",
+            "Unified authoritative Durable Object command endpoint for creating/joining a room, polling seat state, locking secret predictions, running the 8s/5s speaker clock, judging answers (with optional synonym grouping), advancing turns, and leaving or resetting the table. Uses a per-seat UUID `key` in the JSON body; never reads cookies or D1. JSON body up to 6144 bytes. Per minute, 60 create/join attempts per IP and 2400 requests per IP and room. Creates and invalid traffic share a separate 2400 per IP per minute.",
           tags: ["Table"],
           security: [],
           parameters: [optionalOriginHeaderParam],
@@ -352,7 +358,7 @@ export function buildOpenApiSpec({
               content: json(ref("TableResponse")),
             },
             400: errorResponse(
-              "Invalid HTTP method, disallowed browser Origin, invalid JSON/content-type, missing UUID key, or malformed room code.",
+              "Invalid HTTP method, disallowed browser Origin, invalid or oversized JSON, wrong content type, missing UUID key, or malformed room code.",
             ),
             409: errorResponse(
               "Game rule or state-transition rejection (e.g. room closed, stale phase/turn, duplicate name, already locked, or non-host action).",
@@ -398,12 +404,12 @@ export function buildOpenApiSpec({
           },
           responses: {
             200: {
-              description: "Merged profile, game history, stats, and sync counters.",
+              description: "Merged profile, up to 100 latest games, stats across those games, and sync counters.",
               content: json(ref("AccountSyncResponse")),
             },
-            400: errorResponse("Missing/disallowed Origin or invalid JSON body."),
+            400: errorResponse("Missing/disallowed Origin or invalid JSON body (maximum 131072 bytes)."),
             401: errorResponse("Valid session cookie required."),
-            429: errorResponse("Account mutation rate limit exceeded."),
+            429: errorResponse("Account writes share 2400 requests per IP per minute."),
             503: errorResponse("Optional accounts are not configured on this server."),
           },
         },
@@ -427,10 +433,10 @@ export function buildOpenApiSpec({
               content: json(ref("ProfilePatchResponse")),
             },
             400: errorResponse(
-              "Missing/disallowed Origin, invalid content-type, or handle outside 1–24 valid characters.",
+              "Missing/disallowed Origin, invalid content-type, body over 1024 bytes, or handle outside 1–24 valid characters.",
             ),
             401: errorResponse("Valid session cookie required."),
-            429: errorResponse("Account mutation rate limit exceeded."),
+            429: errorResponse("Account writes share 2400 requests per IP per minute."),
             503: errorResponse("Optional accounts are not configured on this server."),
           },
         },
@@ -467,7 +473,7 @@ export function buildOpenApiSpec({
             409: errorResponse(
               "Cannot remove the sole passkey on a passkey-only account.",
             ),
-            429: errorResponse("Account mutation rate limit exceeded."),
+            429: errorResponse("Account writes share 2400 requests per IP per minute."),
             503: errorResponse("Optional accounts are not configured on this server."),
           },
         },
@@ -487,7 +493,7 @@ export function buildOpenApiSpec({
               content: json(ref("OkResponse")),
             },
             400: errorResponse("Missing or disallowed Origin header."),
-            429: errorResponse("Account mutation rate limit exceeded."),
+            429: errorResponse("Account writes share 2400 requests per IP per minute."),
             503: errorResponse("Optional accounts are not configured on this server."),
           },
         },
@@ -504,7 +510,6 @@ export function buildOpenApiSpec({
               description: "Auth subsystem is ready.",
               content: json(ref("OkResponse")),
             },
-            429: errorResponse("Auth rate limit exceeded.", "AuthErrorResponse"),
             503: errorResponse("Optional sign-in is not configured on this server."),
           },
         },
@@ -522,7 +527,6 @@ export function buildOpenApiSpec({
               description: "Active session and user, or null.",
               content: json(ref("AuthSessionResponse")),
             },
-            429: errorResponse("Auth rate limit exceeded.", "AuthErrorResponse"),
             503: errorResponse("Optional sign-in is not configured on this server."),
           },
         },
@@ -534,13 +538,13 @@ export function buildOpenApiSpec({
           description: "Revokes the current session token and clears the session cookie.",
           tags: ["Auth"],
           security: [{ SessionCookie: [] }, {}],
-          parameters: [optionalOriginHeaderParam],
+          parameters: [authOriginHeaderParam],
           responses: {
             200: {
               description: "Session revoked.",
               content: json(ref("AuthSignOutResponse")),
             },
-            400: errorResponse("Invalid request or untrusted origin.", "AuthErrorResponse"),
+            400: errorResponse("Invalid request.", "AuthErrorResponse"),
             503: errorResponse("Optional sign-in is not configured on this server."),
           },
         },
@@ -553,7 +557,7 @@ export function buildOpenApiSpec({
             "Sends a 10-minute single-use sign-in link via Cloudflare Email Sending (rate limited to 3 requests per 60 seconds per IP).",
           tags: ["Auth"],
           security: [],
-          parameters: [optionalOriginHeaderParam],
+          parameters: [authOriginHeaderParam],
           requestBody: {
             required: true,
             content: json(ref("MagicLinkRequest")),
@@ -564,10 +568,6 @@ export function buildOpenApiSpec({
               content: json(ref("MagicLinkResponse")),
             },
             400: errorResponse("Invalid email address or payload.", "AuthErrorResponse"),
-            429: errorResponse(
-              "Too many magic-link requests from this IP.",
-              "AuthErrorResponse",
-            ),
             503: errorResponse("Sign-in or email sending is not configured on this server."),
           },
         },
@@ -612,14 +612,14 @@ export function buildOpenApiSpec({
           ],
           responses: {
             200: {
-              description: "Verification succeeded without redirect.",
+              description: "Without callbackURL, returns session, user and a top-level session token.",
               headers: {
                 "Set-Cookie": {
                   description: `Sets the signed ${sessionCookieName} session cookie.`,
                   schema: { type: "string" },
                 },
               },
-              content: json(ref("AuthSessionResponse")),
+              content: json(ref("MagicLinkSession")),
             },
             302: {
               description:
@@ -635,7 +635,7 @@ export function buildOpenApiSpec({
                 },
               },
             },
-            400: errorResponse("Missing or invalid token.", "AuthErrorResponse"),
+            400: errorResponse("Missing token or malformed query. Invalid or expired tokens redirect with an error.", "AuthErrorResponse"),
             503: errorResponse("Optional sign-in is not configured on this server."),
           },
         },
@@ -654,7 +654,7 @@ export function buildOpenApiSpec({
               in: "query",
               required: false,
               description: "Optional human-friendly device passkey label.",
-              schema: { type: "string", maxLength: 64 },
+              schema: { type: "string" },
             },
             {
               name: "authenticatorAttachment",
@@ -691,21 +691,21 @@ export function buildOpenApiSpec({
             { PasskeyChallengeCookie: [], SessionCookie: [] },
             { PasskeyChallengeCookie: [] },
           ],
-          parameters: [optionalOriginHeaderParam],
+          parameters: [authOriginHeaderParam],
           requestBody: {
             required: true,
             content: json(ref("PasskeyVerifyRegistrationRequest")),
           },
           responses: {
             200: {
-              description: "Passkey registered.",
+              description: "Returns the passkey record. With createSession, also includes session and user.",
               headers: {
                 "Set-Cookie": {
                   description: `Sets the signed ${sessionCookieName} session cookie when createSession is true.`,
                   schema: { type: "string" },
                 },
               },
-              content: json(ref("PasskeyRecord")),
+              content: json(ref("PasskeyRegistrationResult")),
             },
             400: errorResponse(
               "Missing challenge cookie or invalid attestation payload.",
@@ -735,7 +735,6 @@ export function buildOpenApiSpec({
               },
               content: json(ref("PasskeyAuthenticationOptions")),
             },
-            429: errorResponse("Auth rate limit exceeded.", "AuthErrorResponse"),
             503: errorResponse("Optional sign-in is not configured on this server."),
           },
         },
@@ -748,7 +747,7 @@ export function buildOpenApiSpec({
             "Validates the WebAuthn assertion response against the challenge cookie and stored passkey public key, then issues a signed session cookie.",
           tags: ["Auth"],
           security: [{ PasskeyChallengeCookie: [] }],
-          parameters: [optionalOriginHeaderParam],
+          parameters: [authOriginHeaderParam],
           requestBody: {
             required: true,
             content: json(ref("PasskeyVerifyAuthenticationRequest")),
@@ -762,7 +761,7 @@ export function buildOpenApiSpec({
                   schema: { type: "string" },
                 },
               },
-              content: json(ref("AuthSessionResponse")),
+              content: json(ref("SignedInSession")),
             },
             400: errorResponse(
               "Missing challenge cookie or invalid WebAuthn assertion.",
@@ -798,10 +797,10 @@ export function buildOpenApiSpec({
           operationId: "deleteAuthPasskey",
           summary: "Delete a passkey via Better Auth",
           description:
-            "Deletes a passkey belonging to the signed-in user. Clients should prefer DELETE /api/account/passkeys/{id} to preserve last-passkey lockout protection.",
+            "Deletes a passkey belonging to the signed-in user. Like DELETE /api/account/passkeys/{id}, refuses to delete a passkey-only player’s last key.",
           tags: ["Auth"],
           security: [{ SessionCookie: [] }],
-          parameters: [optionalOriginHeaderParam],
+          parameters: [authOriginHeaderParam],
           requestBody: {
             required: true,
             content: json(ref("PasskeyDeleteRequest")),
@@ -814,6 +813,7 @@ export function buildOpenApiSpec({
             400: errorResponse("Invalid request.", "AuthErrorResponse"),
             401: errorResponse("Unauthorized.", "AuthErrorResponse"),
             404: errorResponse("Passkey not found.", "AuthErrorResponse"),
+            409: errorResponse("Only sign-in method left.", "AuthErrorResponse"),
             503: errorResponse("Optional sign-in is not configured on this server."),
           },
         },
@@ -825,7 +825,7 @@ export function buildOpenApiSpec({
           description: "Updates the display label of a passkey owned by the signed-in user.",
           tags: ["Auth"],
           security: [{ SessionCookie: [] }],
-          parameters: [optionalOriginHeaderParam],
+          parameters: [authOriginHeaderParam],
           requestBody: {
             required: true,
             content: json(ref("PasskeyUpdateRequest")),
@@ -835,6 +835,7 @@ export function buildOpenApiSpec({
               description: "Updated passkey record.",
               content: json({
                 type: "object",
+                required: ["passkey"],
                 properties: { passkey: ref("PasskeyRecord") },
               }),
             },
@@ -853,7 +854,7 @@ export function buildOpenApiSpec({
             "Updates core Better Auth user fields (such as `name`) for the authenticated session.",
           tags: ["Auth"],
           security: [{ SessionCookie: [] }],
-          parameters: [optionalOriginHeaderParam],
+          parameters: [authOriginHeaderParam],
           requestBody: {
             required: true,
             content: json(ref("UpdateUserRequest")),
@@ -896,7 +897,7 @@ export function buildOpenApiSpec({
           description: "Revokes one session owned by the signed-in user by token.",
           tags: ["Auth"],
           security: [{ SessionCookie: [] }],
-          parameters: [optionalOriginHeaderParam],
+          parameters: [authOriginHeaderParam],
           requestBody: {
             required: true,
             content: json(ref("RevokeSessionRequest")),
@@ -919,7 +920,7 @@ export function buildOpenApiSpec({
           description: "Revokes every active session belonging to the signed-in user.",
           tags: ["Auth"],
           security: [{ SessionCookie: [] }],
-          parameters: [optionalOriginHeaderParam],
+          parameters: [authOriginHeaderParam],
           responses: {
             200: {
               description: "All sessions revoked.",
@@ -938,7 +939,7 @@ export function buildOpenApiSpec({
             "Revokes every session belonging to the signed-in user except the caller's active session.",
           tags: ["Auth"],
           security: [{ SessionCookie: [] }],
-          parameters: [optionalOriginHeaderParam],
+          parameters: [authOriginHeaderParam],
           responses: {
             200: {
               description: "Other sessions revoked.",
@@ -1412,7 +1413,7 @@ export function buildOpenApiSpec({
               type: "integer",
               minimum: 0,
               description:
-                "Epoch ms deadline while speaking, or 0 outside talk/judge.",
+                "Epoch ms deadline for this turn. Absent before the first deal, zero before speech, retained through reveal and final.",
             },
             seconds: { type: "integer", enum: [5, 8] },
             allowRush: { type: "boolean" },
@@ -1642,30 +1643,46 @@ export function buildOpenApiSpec({
           },
           additionalProperties: false,
         },
+        AuthUser: {
+          type: "object",
+          required: ["id", "email", "name", "emailVerified", "createdAt", "updatedAt"],
+          properties: {
+            id: { type: "string" },
+            email: {
+              type: "string",
+              description: "Raw Better Auth email. Passkey-only accounts use a placeholder ending in @passkey.invalid. Use /api/account for display.",
+            },
+            name: { type: "string" },
+            emailVerified: { type: "boolean" },
+            createdAt: { type: "string" },
+            updatedAt: { type: "string" },
+          },
+        },
+        SignedInSession: {
+          type: "object",
+          required: ["session", "user"],
+          properties: { session: ref("SessionRecord"), user: ref("AuthUser") },
+        },
         AuthSessionResponse: {
-          oneOf: [
+          oneOf: [ref("SignedInSession"), { type: "null" }],
+        },
+        MagicLinkSession: {
+          type: "object",
+          required: ["token", "session", "user"],
+          properties: {
+            token: { type: "string" },
+            session: ref("SessionRecord"),
+            user: ref("AuthUser"),
+          },
+        },
+        PasskeyRegistrationResult: {
+          allOf: [
+            ref("PasskeyRecord"),
             {
               type: "object",
-              required: ["session", "user"],
-              properties: {
-                session: ref("SessionRecord"),
-                user: {
-                  type: "object",
-                  required: ["id"],
-                  properties: {
-                    id: { type: "string" },
-                    email: { type: "string" },
-                    name: { type: "string" },
-                    emailVerified: { type: "boolean" },
-                    createdAt: { type: "string" },
-                    updatedAt: { type: "string" },
-                  },
-                  additionalProperties: true,
-                },
-              },
-              additionalProperties: true,
+              properties: { session: ref("SessionRecord"), user: ref("AuthUser") },
+              dependentRequired: { session: ["user"], user: ["session"] },
             },
-            { type: "null" },
           ],
         },
         AuthSignOutResponse: {
@@ -1741,7 +1758,7 @@ export function buildOpenApiSpec({
               description: "WebAuthn RegistrationResponseJSON from the authenticator.",
               additionalProperties: true,
             },
-            name: { type: "string", maxLength: 64 },
+            name: { type: "string" },
             createSession: {
               type: "boolean",
               description: "Pass true when registering a passkey-only guest account.",
@@ -1763,7 +1780,7 @@ export function buildOpenApiSpec({
         },
         PasskeyRecord: {
           type: "object",
-          required: ["id"],
+          required: ["id", "userId", "publicKey", "credentialID", "counter", "deviceType", "backedUp"],
           properties: {
             id: { type: "string" },
             name: { type: ["string", "null"] },
@@ -1790,14 +1807,14 @@ export function buildOpenApiSpec({
           required: ["id", "name"],
           properties: {
             id: { type: "string" },
-            name: { type: "string", minLength: 1, maxLength: 64 },
+            name: { type: "string", minLength: 1 },
           },
           additionalProperties: false,
         },
         UpdateUserRequest: {
           type: "object",
           properties: {
-            name: { type: "string", maxLength: 64 },
+            name: { type: "string" },
             image: { type: ["string", "null"] },
           },
           additionalProperties: false,
@@ -1828,4 +1845,23 @@ export function buildOpenApiSpec({
       },
     },
   };
+
+  // The same middleware runs for every enabled Better Auth operation.
+  for (const [path, methods] of Object.entries(spec.paths)) {
+    if (!path.startsWith("/api/auth/")) continue;
+    const { responses } = methods.post ?? methods.get;
+    if (methods.post || path === "/api/auth/magic-link/verify") {
+      responses[403] = errorResponse(
+        "Missing or untrusted request origin with cookies, or untrusted callback URL.",
+        "AuthErrorResponse",
+      );
+    }
+    const limit = path.includes("/magic-link") ? "3 per 60 seconds" : "100 per 10 seconds";
+    responses[429] = errorResponse(
+      `Rate limited per IP and path (${limit}).`,
+      "AuthErrorResponse",
+      { "X-Retry-After": retryAfterHeader["Retry-After"] },
+    );
+  }
+  return spec;
 }

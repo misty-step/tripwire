@@ -446,6 +446,13 @@ aside p {
   border-radius: 7px;
   border: 1px solid var(--line);
 }
+.tile .swatches {
+  width: 84%;
+  gap: 2%;
+}
+.tile .swatches span {
+  height: 40cqw;
+}
 aside > .tools {
   border-block: 1px solid var(--line);
   justify-content: space-between;

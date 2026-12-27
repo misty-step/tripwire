@@ -523,7 +523,10 @@ export function createAccountStore() {
   }
 
   async function signOut() {
-    await fetch("/api/account/sign-out", { method: "POST" }).catch(() => {});
+    const response = await fetch("/api/account/sign-out", { method: "POST" })
+      .catch(() => null);
+    if (!response?.ok || !(await response.json().catch(() => null))?.ok)
+      throw new Error("Couldn’t sign out. Check your connection and try again.");
     clearLocalGuestSession();
     state.mailedTo = "";
     state.notice = "";

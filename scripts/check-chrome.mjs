@@ -125,5 +125,22 @@ async function check(viewport) {
   assert.deepEqual(errors, []);
   assert.deepEqual(await page.evaluate(() => window.jumps), []);
   console.log(viewport.width, "practice, replay and exit in one document");
+  await page.goto(new URL("/playground", origin).href);
+  await page.getByRole("button", { name: "Palettes" }).click();
+  assert.equal(await page.locator(".tile .swatches span").count(), 8 * 5);
+  await shot("palettes");
+  await page.click('[data-do="open"][data-code="blurt"]');
+  await page.click('[data-do="mix"]');
+  assert.equal(await page.locator(".controls select").count(), 6);
+  await page.selectOption('[data-part="color"]', "cat");
+  await page.click('[data-do="save"]');
+  await page.reload();
+  await page.waitForSelector('[data-do="save"][aria-pressed="true"]');
+  for (const link of await page.locator(".launch a").all()) {
+    const href = new URL(await link.getAttribute("href"), origin);
+    assert.equal(href.searchParams.get("look"), "blurt.blurt.blurt.blurt.cat");
+  }
+  assert.deepEqual(errors, []);
+  console.log(viewport.width, "all eight palettes and saved mix on both play links");
   await page.close();
 }

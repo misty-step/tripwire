@@ -34,7 +34,13 @@ test("standalone /privacy and /terms pages match Tripwire theme, studio baseline
   assert.match(privacy, /display handle/i);
   assert.match(privacy, /completed game/i);
   assert.match(privacy, /advertising pixels/i);
-  assert.doesNotMatch(privacy, /30-day.*SLA|within 30 days/i);
+  for (const html of [privacy, terms]) {
+    const text = html.replace(/\s+/g, " ");
+    assert.match(text, /delete (your )?account records within 30 days of your request/i);
+    assert.match(text, /four hours after/i);
+    assert.doesNotMatch(text, /hours of inactivity/i);
+  }
+  assert.match(privacy, /latest 100 games/);
   assert.ok(privacy.includes('href="/terms"'));
 
   // Terms cover Tennessee governing law, fair play, IP, as-is, and liability.
