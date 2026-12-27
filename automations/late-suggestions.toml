@@ -1,0 +1,8 @@
+trigger = "release"
+action = """
+Run node --test test/grouping.test.js. Delay a synonym reply past Rush,
+check the merged suggestions and current host, then try a scored turn and
+an expired room. Check the comparison budget and data sent to the model.
+"""
+fence = "Use a stub model and isolated tables. Never send picks, call live inference or consume the shared allowance."
+proof = "For rules/5 show timing, unlabeled input, comparison counts, retained host marks and ignored stale replies."
