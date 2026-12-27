@@ -44,6 +44,12 @@ Clients advertise support for five-second turns. Only a new game in which everyo
 
 [Manaburn](public/manaburn/UPSTREAM) supplies the fonts, theme, studio mark, springs and tokens. [QR Code Generator](public/qr/UPSTREAM) encodes invite links locally. Each pinned source has an adjacent license. Sound is synthesized in the browser.
 
+## Checking the release build
+
+Wrangler runs `npm run build` automatically through its custom build command. The generated `dist/` keeps the public URLs and gives the game a bundled script and stylesheet. Only paths under `/assets/<digest>/` are immutable. The page and service worker stay revalidatable. The generated offline list includes lazy QR and passkey chunks and excludes room data and film.
+
+With local Wrangler running, use `npm run test:chrome -- http://127.0.0.1:8787 /tmp/tripwire-shots` for the two practice roles, grouping, replay and exit in Chrome at 1440, 390 and 320 px. The second argument is an optional screenshot directory. Check for a single document and steady scroll. For the foundations Live Feel order use `.practice` on the verified HTTPS preview. Check the five-second trace, year-long immutable headers and conditional GETs. Record the preview revision alongside the cold and warm timings.
+
 ## Release
 
 From an authorized shell run `npx wrangler d1 migrations apply tripwire-auth --remote` and `npm run deploy -- --var RELEASE:$(git rev-parse HEAD)` on the tested commit. Verify the health revision and play a complete game through a rematch. Check both durations, a reload, duplicate predictions, a steal and an off-list answer. Use Wrangler rollback to the preceding compatible version if needed. Keep the Table binding, migration history and stored rooms intact.

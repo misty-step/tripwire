@@ -253,6 +253,10 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 360px) {
+  /* Install and the studio credit wrap onto separate 44px rows. */
+  .comic[data-view="home"]:has(footer [data-act="install"]:not([hidden])) {
+    --bottom: 88px;
+  }
   .comic footer .studio {
     font-size: 11px;
     gap: 2px;
@@ -293,7 +297,55 @@ body:has(dialog[open]) {
   }
 }
 @media (max-height: 700px) and (max-width: 760px) {
-  .stage.predict:has(.grid),
+  /* Keep the replay and off-list controls in reach above the sticky tally. */
+  .comic .stage.final {
+    padding-block: 6px 12px;
+    gap: 9px;
+  }
+  .comic .stage.final .locks span {
+    flex-basis: 68px;
+  }
+  .comic .stage.final h1 {
+    font-size: 32px;
+  }
+  .comic .stage.final .scores .line {
+    min-height: 38px;
+  }
+  .comic .stage.judge:has(.grid) {
+    gap: 4px;
+  }
+  .comic .stage.judge h1 {
+    font-size: 32px;
+  }
+  #main .stage.judge .topic + p {
+    font-size: 14px;
+  }
+  .comic .stage.judge .grid {
+    margin: 0;
+    gap: 6px;
+  }
+  .comic .stage.judge .word {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  .comic .stage.judge .verdict {
+    padding-block-start: 4px;
+    gap: 2px;
+  }
+  .comic .troupe {
+    padding-block: 4px 10px;
+  }
+  .comic .troupe .lineup {
+    margin: 10px auto;
+    gap: 10px;
+  }
+  .comic .troupe .solo .avatar {
+    width: 10svh;
+  }
+  .stage.predict:has(.grid) {
+    padding-block: 4px 8px;
+    gap: 6px;
+  }
   .stage.talk {
     gap: 8px;
   }

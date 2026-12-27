@@ -63,8 +63,8 @@ if ("serviceWorker" in navigator) {
 const $ = (s) => document.querySelector(s);
 const main = $("#main"),
   modal = $("dialog");
-const params = new URLSearchParams(location.search);
-const initialCode = params.get("room")?.trim().toUpperCase() || "";
+let initialCode = "",
+  visit = 0;
 const stored = (code) => "tripwire." + code;
 const account = createAccountStore();
 const theme = createTheme();
@@ -95,7 +95,7 @@ $("#scene").innerHTML = background(look);
 if (comic && look.players === "blurt") {
   $(".gallery-link").href = gameURL(look, "cast");
   $(".gallery-link").textContent = "Meet the mouths";
-} else if (params.has("look"))
+} else if (new URLSearchParams(location.search).has("look"))
   $(".gallery-link").href = "/playground?look=" + code(look);
 const inviteURL = (code) => location.origin + gameURL(look, "room=" + code);
 function toolbar() {
@@ -211,21 +211,28 @@ function renderAccount(animate = false) {
     }
   }
 }
-function openAccount() {
-  if (modal.open) modal.close();
-  if (practice) {
-    practice.stop();
-    practice = undefined;
-  }
+// A new screen may resume the very same key. Retire the old poll and
+// practice clock before rendering, even when the URL came from Back.
+function detach() {
+  visit++;
+  modal.close();
+  $(".theater")?.close();
+  practice?.stop();
   clearTimeout(timer);
-  key = undefined;
-  if (state) {
-    cancelAnimationFrame(frame);
-    state = undefined;
-    signature = "";
-  }
+  cancelAnimationFrame(frame);
+  practice = key = state = draft = undefined;
+  signature = initialCode = "";
+  skew = rateBackoff = 0;
+  pending = polling = false;
+  syncing = Promise.resolve();
+  main.removeAttribute("aria-busy");
   $("#room").hidden = true;
+  $(".gallery-link").hidden = false;
   $(".logo").href = gameURL(look);
+  say("");
+}
+function openAccount() {
+  detach();
   history.replaceState(null, "", gameURL(look, "account"));
   account.setFeedback({ notice: "", error: "" });
   renderAccount(true);
@@ -417,7 +424,8 @@ async function checkSignal() {
     !practice &&
     (offline ||
       !navigator.onLine ||
-      (document.body.dataset.view === "home" &&
+      (["home", "entry"].includes(document.body.dataset.view) &&
+        !key &&
         navigator.serviceWorker?.controller))
   ) {
     const connected = await fetch("/api/health", {
@@ -454,15 +462,8 @@ function go(view, html) {
   updateWakeLock();
   updateAccountNav();
   main.focus({ preventScroll: true });
-  scrollTo(0, 0);
 }
 function showEntry(join, code = "") {
-  if (practice) {
-    practice.stop();
-    practice = state = undefined;
-    signature = "";
-    history.replaceState(null, "", gameURL(look));
-  }
   $("#room").hidden = true;
   go("entry", entry(join, code, account.state.handle));
   const form = $("#entry");
@@ -531,8 +532,10 @@ function schedule() {
 let polling = false;
 function sync() {
   if (pending || practice || polling) return;
+  const current = visit;
   polling = true;
   syncing = send("sync").finally(() => {
+    if (visit !== current) return;
     polling = false;
     schedule();
   });
@@ -541,6 +544,7 @@ async function act(type, fields = {}) {
   if (pending) return;
   if (practice) return practice.act(type, fields);
   const origin = [state?.phase, state?.turn, state?.cycle, state?.host].join();
+  const current = visit;
   pending = true;
   clearTimeout(timer);
   main.setAttribute("aria-busy", "true");
@@ -548,33 +552,36 @@ async function act(type, fields = {}) {
   if (type === "pick") coverPick("sending");
   try {
     await syncing;
+    if (visit !== current) return;
     if (
       origin !== [state?.phase, state?.turn, state?.cycle, state?.host].join()
     )
       return;
     await send(type, fields);
   } finally {
-    pending = false;
-    main.removeAttribute("aria-busy");
-    if (
-      type === "pick" &&
-      state?.phase === "predict" &&
-      state.pick === undefined &&
-      draft.cover === "sending"
-    )
-      coverPick("unconfirmed");
-    schedule();
+    if (visit === current) finishAction(type);
   }
+}
+function finishAction(type) {
+  pending = false;
+  main.removeAttribute("aria-busy");
+  if (
+    type === "pick" &&
+    state?.phase === "predict" &&
+    state.pick === undefined &&
+    draft.cover === "sending"
+  )
+    coverPick("unconfirmed");
+  schedule();
 }
 function coverPick(status) {
   draft.cover = status;
   main.classList.remove("enter");
   main.innerHTML = table(state, draft, look, account.state);
   main.focus({ preventScroll: true });
-  scrollTo(0, 0);
 }
 async function send(type, fields = {}) {
-  const sentKey = key;
+  const current = visit;
   const code = state?.code || initialCode;
   let received;
   try {
@@ -596,7 +603,7 @@ async function send(type, fields = {}) {
     });
     const { room, error } = await res.json().catch(() => ({}));
     // Opening Account detaches from the table even if a poll is in flight.
-    if (key !== sentKey) return;
+    if (current !== visit) return;
     if (offline) {
       offline = false;
       connectivity();
@@ -640,7 +647,7 @@ async function send(type, fields = {}) {
         localStorage.removeItem(stored(code));
         forgetSeat(code);
       } catch {}
-      location.replace(gameURL(look));
+      navigate(gameURL(look), true);
       return;
     }
     if (!res.ok || !room) throw new Error("No table");
@@ -656,7 +663,7 @@ async function send(type, fields = {}) {
     }
     received = room;
   } catch {
-    if (key !== sentKey) return;
+    if (current !== visit) return;
     if (state) {
       if (!offline) {
         offline = true;
@@ -834,7 +841,6 @@ function redrawJudge(focus) {
     '[data-act="heard"][data-id="' + focus + '"]',
   );
   word.focus({ preventScroll: true });
-  word.scrollIntoView({ block: "nearest" });
 }
 function groupWords(ids) {
   if (ids.length < 2 || afterGrouping(ids) > 3) return;
@@ -906,7 +912,7 @@ async function sendLink(action) {
   }
 }
 $("#room").onclick = () =>
-  practice ? location.assign(gameURL(look)) : sendLink("shareRoom");
+  practice ? navigate(gameURL(look)) : sendLink("shareRoom");
 
 function installHelp(platform) {
   const directions = {
@@ -1002,7 +1008,7 @@ document.addEventListener("click", (e) => {
     cue("pluck");
     return;
   }
-  if (action === "home") return location.replace(gameURL(look));
+  if (action === "home") return navigate(gameURL(look), true);
   if (action === "openAccount") {
     if (!b.dataset.confirm && inActiveTurn()) {
       const [question, body, label] = confirmText.openAccount;
@@ -1057,7 +1063,7 @@ document.addEventListener("click", (e) => {
   }
   if (action === "createForm" || action === "joinForm") {
     cue("wake");
-    return showEntry(action === "joinForm");
+    return navigate(gameURL(look, action === "joinForm" ? "join" : "create"));
   }
   if (["invite", "shareRoom", "shareScore", "shareGame"].includes(action)) {
     if (modal.open) modal.close();
@@ -1155,58 +1161,87 @@ document.addEventListener("click", (e) => {
   act(action === "end" ? "reset" : action);
 });
 
-const arrivedSignedIn = params.has("signed-in");
-const arrivedSignInFailed = params.has("sign-in-failed") || params.has("error");
-const wantsAccount =
-  params.has("account") || arrivedSignedIn || arrivedSignInFailed;
-if (arrivedSignedIn || arrivedSignInFailed) {
-  history.replaceState(null, "", gameURL(look, "account"));
+// Keep real links for sharing, modified clicks and opening a second tab.
+// Only handle this edition's game screens. Legal pages and the playground
+// remain independent documents.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href]");
+  if (
+    !link || link.target || link.hasAttribute("download") ||
+    event.defaultPrevented || event.button || event.altKey || event.ctrlKey ||
+    event.metaKey || event.shiftKey
+  ) return;
+  const url = new URL(link.href);
+  if (
+    url.origin !== location.origin || url.pathname !== "/" || url.hash ||
+    (url.searchParams.get("look") || "blurt") !== code(look)
+  ) return;
+  event.preventDefault();
+  navigate(url);
+});
+function navigate(url, replace = false) {
+  if (replace) history.replaceState(null, "", url);
+  else history.pushState(null, "", url);
+  showPage();
 }
+window.addEventListener("popstate", showPage);
 const accountReady = account.load({ syncIfNeeded: true });
-
-try {
-  if (initialCode) key = localStorage.getItem(stored(initialCode));
-} catch {}
-if (key) {
-  go("entry", '<p role="status">Finding your seat…</p>');
-  sync();
-} else if (initialCode) showEntry(true, initialCode);
-else if (wantsAccount) {
-  renderAccount(true);
-  if (arrivedSignInFailed) {
-    account.setFeedback({
-      error:
-        "That sign-in link has expired or was already used. Ask for a fresh link below.",
-    });
-  } else if (arrivedSignedIn) {
-    accountReady.then((synced) => {
-      if (account.state.user) {
-        account.setFeedback({
-          notice:
-            synced?.adoptedHandle || synced?.addedGames
-              ? "You’re signed in! Your player name and recent games are saved to your account."
-              : "You’re signed in!",
-        });
-      } else {
-        account.setFeedback({
-          error:
-            "That sign-in link has expired or was already used. Ask for a fresh link below.",
-        });
-      }
-    });
+function showPage() {
+  detach();
+  const params = new URLSearchParams(location.search);
+  initialCode = params.get("room")?.trim().toUpperCase() || "";
+  const arrivedSignedIn = params.has("signed-in");
+  const arrivedSignInFailed = params.has("sign-in-failed") || params.has("error");
+  const wantsAccount =
+    params.has("account") || arrivedSignedIn || arrivedSignInFailed;
+  if (arrivedSignedIn || arrivedSignInFailed) {
+    history.replaceState(null, "", gameURL(look, "account"));
   }
-} else if (params.has("cast") && comic && look.players === "blurt") {
-  go("cast", cast(muted));
-  $(".gallery-link").hidden = true;
-} else if (params.has("practice")) {
-  practice = rehearsal(accept);
-  practice.begin();
-} else if (params.has("create") || params.has("join"))
-  showEntry(params.has("join"));
-else if (code(look) === "blurt") {
-  go("home", home(poster()));
-  const watch = $(".marquee");
-  watch.onclick = () => showTrailer(watch, true);
-  if (params.has("trailer") && !recentSeat()) showTrailer(watch, false);
-} else go("home", home());
+  try {
+    if (initialCode) key = localStorage.getItem(stored(initialCode));
+  } catch {}
+  if (key) {
+    go("entry", '<p role="status">Finding your seat…</p>');
+    sync();
+  } else if (initialCode) showEntry(true, initialCode);
+  else if (wantsAccount) {
+    renderAccount(true);
+    if (arrivedSignInFailed) {
+      account.setFeedback({
+        error:
+          "That sign-in link has expired or was already used. Ask for a fresh link below.",
+      });
+    } else if (arrivedSignedIn) {
+      accountReady.then((synced) => {
+        if (account.state.user) {
+          account.setFeedback({
+            notice:
+              synced?.adoptedHandle || synced?.addedGames
+                ? "You’re signed in! Your player name and recent games are saved to your account."
+                : "You’re signed in!",
+          });
+        } else {
+          account.setFeedback({
+            error:
+              "That sign-in link has expired or was already used. Ask for a fresh link below.",
+          });
+        }
+      });
+    }
+  } else if (params.has("cast") && comic && look.players === "blurt") {
+    go("cast", cast(muted));
+    $(".gallery-link").hidden = true;
+  } else if (params.has("practice")) {
+    practice = rehearsal(accept);
+    practice.begin();
+  } else if (params.has("create") || params.has("join"))
+    showEntry(params.has("join"));
+  else if (code(look) === "blurt") {
+    go("home", home(poster()));
+    const watch = $(".marquee");
+    watch.onclick = () => showTrailer(watch, true);
+    if (params.has("trailer") && !recentSeat()) showTrailer(watch, false);
+  } else go("home", home());
+}
+showPage();
 if (!navigator.onLine || navigator.serviceWorker?.controller) checkSignal();

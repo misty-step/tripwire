@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "build": "node scripts/build.mjs",
+    "test:chrome": "node scripts/check-chrome.mjs"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.31",
@@ -14,6 +16,8 @@
     "effect": "3.22.1"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
     "wrangler": "4.173.1"
   }
 }
